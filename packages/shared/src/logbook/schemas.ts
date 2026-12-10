@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseGrade, type GradeError, type GradeFamily } from '../grades/grades.js';
-import { ASCENT_STYLES, DISCIPLINES, familyOf, isSend, LOCATION_TYPES } from './model.js';
+import { ASCENT_STYLES, DISCIPLINES, familyOf, isSend, LOCATION_TYPES, type AscentStyle } from './model.js';
 
 /**
  * Validation for everything the app sends to the API. The API validates every
@@ -62,6 +62,16 @@ export const createSessionSchema = z.object({
 });
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 
+/** Editing a session: any subset of fields; `null` clears an optional one. */
+export const updateSessionSchema = z.object({
+  date: localDateSchema.optional(),
+  timeZone: createSessionSchema.shape.timeZone.optional(),
+  locationId: id.optional(),
+  durationMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
+  notes: notes.nullable().optional(),
+});
+export type UpdateSessionInput = z.infer<typeof updateSessionSchema>;
+
 const newClimbSchema = z
   .object({
     name,
@@ -76,6 +86,43 @@ const newClimbSchema = z
     }
     return { ...climb, grade: grade.label };
   });
+
+export interface AscentRuleInput {
+  style: AscentStyle;
+  attempts: number;
+  suggestedGrade?: string | undefined;
+}
+
+export interface AscentRuleProblem {
+  field: 'attempts' | 'suggestedGrade';
+  message: string;
+}
+
+/**
+ * The rules every ascent must follow, used when creating and editing ascents
+ * and by the app's form. Pass the climb's family to also check the suggested
+ * grade; the result then holds its canonical spelling.
+ */
+export function checkAscentRules(
+  ascent: AscentRuleInput,
+  family?: GradeFamily,
+): { problems: AscentRuleProblem[]; suggestedGrade?: string } {
+  const problems: AscentRuleProblem[] = [];
+  if ((ascent.style === 'flash' || ascent.style === 'onsight') && ascent.attempts !== 1) {
+    problems.push({ field: 'attempts', message: 'A flash or onsight is done in one attempt.' });
+  }
+  let suggestedGrade = ascent.suggestedGrade;
+  if (suggestedGrade !== undefined) {
+    if (!isSend(ascent.style)) {
+      problems.push({ field: 'suggestedGrade', message: 'Only a send can suggest a grade.' });
+    } else if (family) {
+      const grade = validateGradeFor(suggestedGrade, family);
+      if (grade.ok) suggestedGrade = grade.label;
+      else problems.push({ field: 'suggestedGrade', message: grade.message });
+    }
+  }
+  return suggestedGrade === undefined ? { problems } : { problems, suggestedGrade };
+}
 
 /**
  * One climb logged in a session: either an existing climb (`climbId`) or a
@@ -95,32 +142,34 @@ export const createAscentSchema = z
   })
   .transform((ascent, ctx) => {
     let valid = true;
-    const fail = (path: string[], message: string) => {
-      ctx.addIssue({ code: 'custom', path, message });
-      valid = false;
-    };
-
     if ((ascent.climbId === undefined) === (ascent.newClimb === undefined)) {
-      fail([], 'Choose an existing climb or describe a new one.');
+      ctx.addIssue({ code: 'custom', path: [], message: 'Choose an existing climb or describe a new one.' });
+      valid = false;
     }
-    if ((ascent.style === 'flash' || ascent.style === 'onsight') && ascent.attempts !== 1) {
-      fail(['attempts'], 'A flash or onsight is done in one attempt.');
+    const family = ascent.newClimb ? familyOf(ascent.newClimb.discipline) : undefined;
+    const rules = checkAscentRules(ascent, family);
+    for (const problem of rules.problems) {
+      ctx.addIssue({ code: 'custom', path: [problem.field], message: problem.message });
+      valid = false;
     }
-    let suggestedGrade = ascent.suggestedGrade;
-    if (suggestedGrade !== undefined) {
-      if (!isSend(ascent.style)) {
-        fail(['suggestedGrade'], 'Only a send can suggest a grade.');
-      } else if (ascent.newClimb) {
-        const grade = validateGradeFor(suggestedGrade, familyOf(ascent.newClimb.discipline));
-        if (grade.ok) suggestedGrade = grade.label;
-        else fail(['suggestedGrade'], grade.message);
-      }
-    }
-
     if (!valid) return z.NEVER;
-    return suggestedGrade === undefined ? ascent : { ...ascent, suggestedGrade };
+    return rules.suggestedGrade === undefined ? ascent : { ...ascent, suggestedGrade: rules.suggestedGrade };
   });
 export type CreateAscentInput = z.infer<typeof createAscentSchema>;
+
+/**
+ * Editing an ascent: any subset of fields; `null` clears an optional one.
+ * The climb can't change (delete and log again). The API checks the merged
+ * result with `checkAscentRules`.
+ */
+export const updateAscentSchema = z.object({
+  style: z.enum(ASCENT_STYLES).optional(),
+  attempts: z.number().int().min(1).max(1000).optional(),
+  suggestedGrade: gradeText.nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  notes: notes.nullable().optional(),
+});
+export type UpdateAscentInput = z.infer<typeof updateAscentSchema>;
 
 /** Query for listing sessions: an optional, inclusive date range. */
 export const sessionRangeSchema = z

@@ -46,7 +46,9 @@ Read these first:
   local database / empty it
 - `npm run lint`, `npm test`, `npm run build`
 - `npm run test:browser:docker`: Playwright tests inside the official
-  Playwright image (WSL lacks Chromium's system libraries)
+  Playwright image (WSL lacks Chromium's system libraries). They start their
+  own app (port 4300, `e2e` configuration) and API (port 3100, MongoDB in
+  memory), so they never touch the dev servers or local data.
 
 ## Gotchas
 
@@ -54,6 +56,13 @@ Read these first:
   `__dirname` (use `import.meta.dirname`), mocks are `vi.fn()`.
 - Ionic patches `textContent` and `childNodes` on some components; in unit
   tests read rendered text from `innerHTML`.
+- In browser tests, find Ionic segment buttons by `data-testid`: Angular
+  sets `[value]` as a property, so `[value="x"]` selectors don't match.
+- Show field errors as our own elements under the field, not with
+  `ion-input`'s `errorText`: Ionic rewrites the host classes it depends on.
+- Modal content components need `host: { class: 'ion-page' }`.
+- API errors reach the app as `message: string[]`; `errorMessages()` in
+  `core/api-errors.ts` turns any failure into messages to show.
 - API e2e tests run the whole app against MongoDB in memory
   (`mongodb-memory-server`, version pinned in `apps/api/package.json` to
   match Docker). Helpers in `apps/api/test/test-app.ts`.

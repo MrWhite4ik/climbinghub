@@ -50,6 +50,11 @@
   available to the app's forms.
 - **API tests use a real MongoDB in memory** (2026-12-10), the same
   version as Docker, instead of mocks: queries and indexes are tested too.
+- **Browser tests use the real API** (2026-12-10) with MongoDB in memory,
+  not a fake API: they test the whole chain and need no copy of API logic.
+- **Form rules come from `packages/shared`** (2026-12-10). The climb form
+  checks the same `checkAscentRules` and grade validation as the API, so
+  problems show before saving.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.

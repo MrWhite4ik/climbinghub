@@ -4,15 +4,55 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="ion-padding">
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="load($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
   <ion-header collapse="condense">
     <ion-toolbar>
       <ion-title size="large">{{ texts.title }}</ion-title>
     </ion-toolbar>
   </ion-header>
 
-  <app-api-status />
-  <ion-text color="medium">
-    <p>{{ texts.heatmapPlaceholder }}</p>
-  </ion-text>
+  <div class="page">
+    <app-api-status />
+
+    <ion-text color="medium">
+      <p>{{ texts.heatmapPlaceholder }}</p>
+    </ion-text>
+
+    @for (message of errors(); track message) {
+    <ion-text color="danger"><p role="alert">{{ texts.loadFailed }} {{ message }}</p></ion-text>
+    <ion-button fill="outline" size="small" (click)="load()">{{ texts.retry }}</ion-button>
+    } @if (sessions(); as sessions) {
+    <ion-list lines="full" data-testid="session-list">
+      @for (session of sessions; track session.id) {
+      <ion-item [routerLink]="['/tabs/log/sessions', session.id]" [detail]="true" data-testid="session-item">
+        <ion-icon
+          slot="start"
+          [name]="session.location.type === 'gym' ? 'business-outline' : 'leaf-outline'"
+        ></ion-icon>
+        <ion-label>
+          <h2>{{ formatSessionDate(session.date) }}</h2>
+          <p>{{ session.location.name }}</p>
+          <p>{{ summaryLine(session) }}</p>
+        </ion-label>
+      </ion-item>
+      } @empty {
+      <ion-item lines="none">
+        <ion-note data-testid="session-list-empty">{{ texts.empty }}</ion-note>
+      </ion-item>
+      }
+    </ion-list>
+    } @else if (errors().length === 0) {
+    <div class="loading"><ion-spinner></ion-spinner></div>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/log/sessions/new" [attr.aria-label]="texts.newSession" data-testid="new-session">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 </ion-content>

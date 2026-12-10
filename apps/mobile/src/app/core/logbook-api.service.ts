@@ -1,0 +1,78 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type {
+  AscentDto,
+  ClimbDto,
+  CreateAscentInput,
+  CreateLocationInput,
+  CreateSessionInput,
+  LocationDto,
+  SessionDto,
+  SessionListItemDto,
+  UpdateAscentInput,
+  UpdateSessionInput,
+} from '@climbinghub/shared';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '../../environments/environment';
+
+/** The logbook endpoints of the API (see apps/api/README.md). */
+@Injectable({ providedIn: 'root' })
+export class LogbookApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiUrl;
+
+  findLocations(query = ''): Promise<LocationDto[]> {
+    return firstValueFrom(this.http.get<LocationDto[]>(`${this.base}/locations`, { params: search(query) }));
+  }
+
+  createLocation(input: CreateLocationInput): Promise<LocationDto> {
+    return firstValueFrom(this.http.post<LocationDto>(`${this.base}/locations`, input));
+  }
+
+  findClimbs(locationId: string, query = ''): Promise<ClimbDto[]> {
+    return firstValueFrom(
+      this.http.get<ClimbDto[]>(`${this.base}/locations/${locationId}/climbs`, { params: search(query) }),
+    );
+  }
+
+  listSessions(): Promise<SessionListItemDto[]> {
+    return firstValueFrom(this.http.get<SessionListItemDto[]>(`${this.base}/sessions`));
+  }
+
+  getSession(id: string): Promise<SessionDto> {
+    return firstValueFrom(this.http.get<SessionDto>(`${this.base}/sessions/${id}`));
+  }
+
+  createSession(input: CreateSessionInput): Promise<SessionDto> {
+    return firstValueFrom(this.http.post<SessionDto>(`${this.base}/sessions`, input));
+  }
+
+  updateSession(id: string, input: UpdateSessionInput): Promise<SessionDto> {
+    return firstValueFrom(this.http.patch<SessionDto>(`${this.base}/sessions/${id}`, input));
+  }
+
+  deleteSession(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/sessions/${id}`));
+  }
+
+  /** `input` is sent as the API expects it; `attempts` defaults to 1 there. */
+  addAscent(sessionId: string, input: AscentRequest): Promise<AscentDto> {
+    return firstValueFrom(this.http.post<AscentDto>(`${this.base}/sessions/${sessionId}/ascents`, input));
+  }
+
+  updateAscent(id: string, input: UpdateAscentInput): Promise<AscentDto> {
+    return firstValueFrom(this.http.patch<AscentDto>(`${this.base}/ascents/${id}`, input));
+  }
+
+  deleteAscent(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/ascents/${id}`));
+  }
+}
+
+/** What the app sends to log a climb (before the API's defaults). */
+export type AscentRequest = Omit<CreateAscentInput, 'attempts'> & { attempts?: number };
+
+function search(query: string): HttpParams {
+  return query.trim() ? new HttpParams().set('q', query.trim()) : new HttpParams();
+}

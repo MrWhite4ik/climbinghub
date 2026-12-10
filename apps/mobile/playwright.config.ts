@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://localhost:4200';
+// The app (port 4300) talks to its own API (port 3100) with an in-memory
+// database: tests never touch the dev servers (4200, 3000) or real data.
+const baseURL = 'http://localhost:4300';
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,10 +20,20 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
   ],
-  webServer: {
-    command: 'npm start -- --port 4200',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // Needs a built API: `npm run test:browser` from the root builds it.
+      command: 'npm run start:e2e',
+      cwd: '../api',
+      url: 'http://localhost:3100/api/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: 'npm start -- --configuration e2e --port 4300',
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

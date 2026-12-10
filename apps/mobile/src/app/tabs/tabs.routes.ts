@@ -12,6 +12,14 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/log/log.page').then((m) => m.LogPage),
       },
       {
+        path: 'log/sessions/new',
+        loadComponent: () => import('../pages/session-new/session-new.page').then((m) => m.SessionNewPage),
+      },
+      {
+        path: 'log/sessions/:id',
+        loadComponent: () => import('../pages/session-detail/session-detail.page').then((m) => m.SessionDetailPage),
+      },
+      {
         path: 'map',
         loadComponent: () => import('../pages/map/map.page').then((m) => m.MapPage),
       },

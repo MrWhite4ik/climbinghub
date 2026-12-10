@@ -320,6 +320,124 @@ describe('Logbook API (e2e)', () => {
     });
   });
 
+  describe('editing', () => {
+    it('edits a session and clears optional fields with null', async () => {
+      const location = await createLocation();
+      const session = await createSession(location.id);
+      await api()
+        .patch(`/api/sessions/${session.id}`)
+        .send({ notes: 'Wet', durationMinutes: 90 })
+        .expect(200);
+
+      const edited = (
+        await api()
+          .patch(`/api/sessions/${session.id}`)
+          .send({ date: '2026-12-07', notes: null })
+          .expect(200)
+      ).body as SessionDto;
+      expect(edited).toMatchObject({ date: '2026-12-07', durationMinutes: 90 });
+      expect(edited).not.toHaveProperty('notes');
+    });
+
+    it('moves a session to another location only while it has no climbs', async () => {
+      const here = await createLocation('Bas Cuvier');
+      const there = await createLocation('Elephant');
+      const session = await createSession(here.id);
+
+      const moved = (
+        await api()
+          .patch(`/api/sessions/${session.id}`)
+          .send({ locationId: there.id })
+          .expect(200)
+      ).body as SessionDto;
+      expect(moved.location.name).toBe('Elephant');
+
+      await addAscent(session.id, {
+        newClimb: { name: 'A', discipline: 'boulder', grade: '6A' },
+        style: 'flash',
+      });
+      const response = await api()
+        .patch(`/api/sessions/${session.id}`)
+        .send({ locationId: here.id })
+        .expect(400);
+      expect(response.body.message).toEqual([
+        'locationId: Climbs are tied to their location; move or delete them first.',
+      ]);
+    });
+
+    it('edits an ascent and checks the result against the rules', async () => {
+      const location = await createLocation();
+      const session = await createSession(location.id);
+      const ascent = await addAscent(session.id, {
+        newClimb: { name: 'Big Boss', discipline: 'boulder', grade: '7C' },
+        style: 'attempt',
+        attempts: 4,
+      });
+
+      const sent = (
+        await api()
+          .patch(`/api/ascents/${ascent.id}`)
+          .send({
+            style: 'redpoint',
+            attempts: 5,
+            suggestedGrade: '7c+',
+            rating: 4,
+          })
+          .expect(200)
+      ).body as AscentDto;
+      expect(sent).toMatchObject({
+        style: 'redpoint',
+        attempts: 5,
+        rating: 4,
+        suggestedGrade: { label: '7C+' },
+      });
+
+      // Back to an attempt while a suggestion is still there: not allowed...
+      const refused = await api()
+        .patch(`/api/ascents/${ascent.id}`)
+        .send({ style: 'attempt' })
+        .expect(400);
+      expect(refused.body.message).toEqual([
+        'suggestedGrade: Only a send can suggest a grade.',
+      ]);
+      // ...unless the suggestion is cleared at the same time.
+      const back = (
+        await api()
+          .patch(`/api/ascents/${ascent.id}`)
+          .send({ style: 'attempt', suggestedGrade: null, rating: null })
+          .expect(200)
+      ).body as AscentDto;
+      expect(back).not.toHaveProperty('suggestedGrade');
+      expect(back).not.toHaveProperty('rating');
+
+      const flash = await api()
+        .patch(`/api/ascents/${ascent.id}`)
+        .send({ style: 'flash' })
+        .expect(400);
+      expect(flash.body.message).toEqual([
+        'attempts: A flash or onsight is done in one attempt.',
+      ]);
+    });
+
+    it('edits only your own sessions and ascents', async () => {
+      const location = await createLocation();
+      const session = await createSession(location.id);
+      const ascent = await addAscent(session.id, {
+        newClimb: { name: 'A', discipline: 'boulder', grade: '6A' },
+        style: 'flash',
+      });
+
+      await api(other)
+        .patch(`/api/sessions/${session.id}`)
+        .send({ notes: 'mine now' })
+        .expect(404);
+      await api(other)
+        .patch(`/api/ascents/${ascent.id}`)
+        .send({ notes: 'mine now' })
+        .expect(404);
+    });
+  });
+
   describe('listing', () => {
     it('lists sessions newest first, within a date range, without ascents', async () => {
       const location = await createLocation();
