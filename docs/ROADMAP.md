@@ -39,14 +39,20 @@
 ## Phase 6: Accounts
 - [ ] Email + Google + Apple sign-in
 - [ ] Privacy settings and visibility rules
+- [ ] Profile picture: upload, square crop, resize, EXIF stripped
 
 ## Phase 7: Offline-first
 - [ ] Local storage of sessions logged without signal
 - [ ] Sync and conflict handling
 
-## Phase 8: Statistics and data
+## Phase 8: Profile, statistics and achievements
+- [ ] Profile page layout
+- [ ] Top 6 hardest sends: automatic ranking (shared logic, test first)
+- [ ] Top 6: manual pin and reorder
+- [ ] Badge rules engine in `packages/shared` (test first) + first badge set
+- [ ] Badges on the profile: earned, locked with progress
 - [ ] Grade pyramid, progress charts
-- [ ] CSV/JSON import and export
+- [ ] CSV/JSON import and export (badges recalculate after import)
 
 ## Phase 9: Store release
 - [ ] Capacitor iOS and Android builds
