@@ -1,0 +1,84 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>{{ texts.title }}</ion-card-title>
+  </ion-card-header>
+
+  <ion-card-content>
+    <ion-segment [value]="family()" (ionChange)="onFamilyChange($event)" data-testid="family">
+      <ion-segment-button value="boulder">
+        <ion-label>{{ texts.families.boulder }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="route">
+        <ion-label>{{ texts.families.route }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <ion-input
+      class="grade-input"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="texts.inputLabel"
+      [placeholder]="texts.placeholders[family()]"
+      [value]="grade()"
+      [clearInput]="true"
+      autocapitalize="off"
+      autocorrect="off"
+      [spellcheck]="false"
+      (ionInput)="onGradeInput($event)"
+      data-testid="grade-input"
+    ></ion-input>
+
+    @if (error()) {
+      <ion-text color="danger">
+        <p class="message" data-testid="grade-error" role="alert">{{ error() }}</p>
+      </ion-text>
+    }
+
+    @if (result(); as result) {
+      @if (result.ok) {
+        <ion-list lines="none" class="results" aria-live="polite">
+          @for (conversion of conversions(); track conversion.system) {
+            <ion-item [attr.data-testid]="'conversion-' + conversion.system">
+              <ion-label>{{ texts.scales[conversion.system] }}</ion-label>
+              <span slot="end" class="grade">{{ conversion.label }}</span>
+            </ion-item>
+          }
+          <ion-item>
+            <ion-note>
+              {{ texts.readAs }} {{ texts.scales[result.grade.system] }} {{ result.grade.label }} ·
+              {{ texts.difficulty }} {{ result.grade.difficulty }}
+            </ion-note>
+          </ion-item>
+        </ion-list>
+      }
+    }
+
+    <ion-accordion-group>
+      <ion-accordion value="table">
+        <ion-item slot="header">
+          <ion-label>{{ texts.fullTable }}</ion-label>
+        </ion-item>
+        <div slot="content">
+          <table class="grade-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ texts.scales[table().main] }}</th>
+                <th scope="col">{{ texts.scales[table().other] }}</th>
+                <th scope="col">{{ texts.difficulty }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of table().rows; track row.label) {
+                <tr data-testid="table-row">
+                  <td>{{ row.label }}</td>
+                  <td>{{ row.other }}</td>
+                  <td>{{ row.difficulty }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </ion-accordion>
+    </ion-accordion-group>
+  </ion-card-content>
+</ion-card>
