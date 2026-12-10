@@ -1,0 +1,32 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import {
+  AscentsController,
+  DaysController,
+  LocationsController,
+  SessionsController,
+} from './logbook.controllers.js';
+import { LogbookService } from './logbook.service.js';
+import { Ascent, AscentSchema } from './schemas/ascent.schema.js';
+import { Climb, ClimbSchema } from './schemas/climb.schema.js';
+import { Location, LocationSchema } from './schemas/location.schema.js';
+import { Session, SessionSchema } from './schemas/session.schema.js';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: Location.name, schema: LocationSchema },
+      { name: Climb.name, schema: ClimbSchema },
+      { name: Session.name, schema: SessionSchema },
+      { name: Ascent.name, schema: AscentSchema },
+    ]),
+  ],
+  controllers: [
+    LocationsController,
+    SessionsController,
+    AscentsController,
+    DaysController,
+  ],
+  providers: [LogbookService],
+})
+export class LogbookModule {}

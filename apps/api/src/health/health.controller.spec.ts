@@ -7,15 +7,25 @@ const config: AppConfig = {
   mongodbUri: 'mongodb://localhost:27017/test',
   corsOrigins: [],
   version: '1.2.3',
+  devUserId: 'dev-user',
 };
 
-function fakeConnection(readyState: number, ping: () => Promise<unknown>): Connection {
-  return { readyState, db: { admin: () => ({ ping }) } } as unknown as Connection;
+function fakeConnection(
+  readyState: number,
+  ping: () => Promise<unknown>,
+): Connection {
+  return {
+    readyState,
+    db: { admin: () => ({ ping }) },
+  } as unknown as Connection;
 }
 
 describe('HealthController', () => {
   it('reports ok when the database answers a ping', async () => {
-    const controller = new HealthController(fakeConnection(1, () => Promise.resolve({ ok: 1 })), config);
+    const controller = new HealthController(
+      fakeConnection(1, () => Promise.resolve({ ok: 1 })),
+      config,
+    );
 
     const result = await controller.check();
 
@@ -32,25 +42,40 @@ describe('HealthController', () => {
     const ping = vi.fn();
     const controller = new HealthController(fakeConnection(0, ping), config);
 
-    expect(await controller.check()).toMatchObject({ status: 'degraded', checks: { database: 'down' } });
+    expect(await controller.check()).toMatchObject({
+      status: 'degraded',
+      checks: { database: 'down' },
+    });
     expect(ping).not.toHaveBeenCalled();
   });
 
   it('reports degraded when the ping fails', async () => {
-    const controller = new HealthController(fakeConnection(1, () => Promise.reject(new Error('boom'))), config);
+    const controller = new HealthController(
+      fakeConnection(1, () => Promise.reject(new Error('boom'))),
+      config,
+    );
 
-    expect(await controller.check()).toMatchObject({ status: 'degraded', checks: { database: 'down' } });
+    expect(await controller.check()).toMatchObject({
+      status: 'degraded',
+      checks: { database: 'down' },
+    });
   });
 
   it('reports degraded when the ping hangs', async () => {
     vi.useFakeTimers();
     try {
-      const controller = new HealthController(fakeConnection(1, () => new Promise(() => {})), config);
+      const controller = new HealthController(
+        fakeConnection(1, () => new Promise(() => {})),
+        config,
+      );
 
       const pending = controller.check();
       await vi.advanceTimersByTimeAsync(2000);
 
-      expect(await pending).toMatchObject({ status: 'degraded', checks: { database: 'down' } });
+      expect(await pending).toMatchObject({
+        status: 'degraded',
+        checks: { database: 'down' },
+      });
     } finally {
       vi.useRealTimers();
     }

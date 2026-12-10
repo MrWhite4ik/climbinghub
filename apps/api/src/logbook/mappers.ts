@@ -1,0 +1,75 @@
+import {
+  consensusGrade,
+  type AscentDto,
+  type ClimbDto,
+  type GradeDto,
+  type LocationDto,
+} from '@climbinghub/shared';
+import type { Types } from 'mongoose';
+import type { Ascent } from './schemas/ascent.schema.js';
+import type { Climb } from './schemas/climb.schema.js';
+import type { Location } from './schemas/location.schema.js';
+import type { Session } from './schemas/session.schema.js';
+
+/** A plain document as `.lean()` returns it. */
+export type Lean<T> = T & { _id: Types.ObjectId };
+
+export function toLocationDto(location: Lean<Location>): LocationDto {
+  return { id: String(location._id), name: location.name, type: location.type };
+}
+
+export function toClimbDto(
+  climb: Lean<Climb>,
+  votes: readonly number[],
+): ClimbDto {
+  return {
+    id: String(climb._id),
+    locationId: String(climb.locationId),
+    name: climb.name,
+    discipline: climb.discipline,
+    setting: climb.setting,
+    grade: {
+      label: climb.gradeLabel,
+      system: climb.gradeSystem,
+      difficulty: climb.difficulty,
+    },
+    consensus: consensusGrade(votes, climb.difficulty),
+  };
+}
+
+export function toAscentDto(ascent: Lean<Ascent>, climb: ClimbDto): AscentDto {
+  return {
+    id: String(ascent._id),
+    sessionId: String(ascent.sessionId),
+    climb,
+    style: ascent.style,
+    attempts: ascent.attempts,
+    ...(ascent.suggestedGrade && {
+      suggestedGrade: toGradeDto(ascent.suggestedGrade),
+    }),
+    ...(ascent.rating !== undefined && { rating: ascent.rating }),
+    ...(ascent.notes !== undefined && { notes: ascent.notes }),
+    createdAt: ascent.createdAt.toISOString(),
+  };
+}
+
+export function sessionFields(session: Lean<Session>, location: LocationDto) {
+  return {
+    id: String(session._id),
+    date: session.date,
+    timeZone: session.timeZone,
+    location,
+    ...(session.durationMinutes !== undefined && {
+      durationMinutes: session.durationMinutes,
+    }),
+    ...(session.notes !== undefined && { notes: session.notes }),
+  };
+}
+
+function toGradeDto(grade: GradeDto): GradeDto {
+  return {
+    label: grade.label,
+    system: grade.system,
+    difficulty: grade.difficulty,
+  };
+}

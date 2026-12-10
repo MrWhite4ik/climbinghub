@@ -42,6 +42,8 @@ Read these first:
 - `npm run dev:api`: API on http://localhost:3000/api (needs `db:up`)
 - `npm run dev:mobile`: app on http://localhost:4200
 - `docker compose up -d --build`: MongoDB + API, both in Docker
+- `npm run seed` (API running) / `npm run db:reset`: sample data in the
+  local database / empty it
 - `npm run lint`, `npm test`, `npm run build`
 - `npm run test:browser:docker`: Playwright tests inside the official
   Playwright image (WSL lacks Chromium's system libraries)
@@ -52,6 +54,12 @@ Read these first:
   `__dirname` (use `import.meta.dirname`), mocks are `vi.fn()`.
 - Ionic patches `textContent` and `childNodes` on some components; in unit
   tests read rendered text from `innerHTML`.
+- API e2e tests run the whole app against MongoDB in memory
+  (`mongodb-memory-server`, version pinned in `apps/api/package.json` to
+  match Docker). Helpers in `apps/api/test/test-app.ts`.
+- Mongoose fields typed as string unions need `@Prop({ type: String })`.
+- Every user-owned query filters by `userId` (from `@CurrentUserId()`);
+  someone else's id is a 404, never a 403.
 - After changing `packages/shared`, rebuild it (`npm run build:shared`) or
   run its `dev` script so the app and API see the change.
 

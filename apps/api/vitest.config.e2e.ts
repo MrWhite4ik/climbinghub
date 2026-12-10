@@ -6,5 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    // Starting MongoDB in memory downloads its binary on the first run (~60 MB).
+    hookTimeout: 120_000,
   },
 });

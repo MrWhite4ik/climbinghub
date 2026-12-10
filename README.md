@@ -19,6 +19,10 @@ npm run dev:mobile   # app on http://localhost:4200
 
 Or run MongoDB and the API both in Docker: `docker compose up -d --build`.
 
+Sample data: `npm run seed` (API running) adds a few sample sessions;
+`npm run db:reset` empties the local database. API endpoints:
+`apps/api/README.md`.
+
 Checks: `npm run lint`, `npm test`, `npm run build`, and
 `npm run test:browser` (or `test:browser:docker` where Chromium's system
 libraries are missing, e.g. WSL).
@@ -33,6 +37,7 @@ The API reads environment variables. All have local defaults.
 | `MONGODB_URI` | `mongodb://localhost:27017/climbinghub` |
 | `CORS_ORIGINS` | `http://localhost:4200` (comma-separated list) |
 | `APP_VERSION` | `dev` |
+| `DEV_USER_ID` | `dev-user` (owner of all data until accounts exist) |
 
 ## Project layout
 
