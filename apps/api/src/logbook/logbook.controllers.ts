@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -14,6 +15,8 @@ import {
   createSessionSchema,
   localDateSchema,
   sessionRangeSchema,
+  updateAscentSchema,
+  updateSessionSchema,
   type AscentDto,
   type ClimbDto,
   type CreateAscentInput,
@@ -23,6 +26,8 @@ import {
   type SessionDto,
   type SessionListItemDto,
   type SessionRangeInput,
+  type UpdateAscentInput,
+  type UpdateSessionInput,
 } from '@climbinghub/shared';
 import type { Types } from 'mongoose';
 import { CurrentUserId } from '../common/current-user.js';
@@ -88,6 +93,15 @@ export class SessionsController {
     return this.logbook.getSession(userId, id);
   }
 
+  @Patch(':id')
+  update(
+    @CurrentUserId() userId: string,
+    @Param('id', ObjectIdPipe) id: Types.ObjectId,
+    @Body({ schema: updateSessionSchema }) body: UpdateSessionInput,
+  ): Promise<SessionDto> {
+    return this.logbook.updateSession(userId, id, body);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   remove(
@@ -110,6 +124,15 @@ export class SessionsController {
 @Controller('ascents')
 export class AscentsController {
   constructor(private readonly logbook: LogbookService) {}
+
+  @Patch(':id')
+  update(
+    @CurrentUserId() userId: string,
+    @Param('id', ObjectIdPipe) id: Types.ObjectId,
+    @Body({ schema: updateAscentSchema }) body: UpdateAscentInput,
+  ): Promise<AscentDto> {
+    return this.logbook.updateAscent(userId, id, body);
+  }
 
   @Delete(':id')
   @HttpCode(204)

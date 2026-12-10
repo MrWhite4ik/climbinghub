@@ -16,10 +16,10 @@
 - [x] Consensus grade calculation in `packages/shared` (test first)
 - [x] Climbs (shared) and ascents (personal): API + database
 - [x] Sessions: API + database (list, day view, delete)
-- [ ] Log-a-session flow and session detail screen
+- [x] Log-a-session flow and session detail screen
 - [ ] Display scale setting (Font or V, French or YDS)
 - [x] Temporary single dev user (real auth in phase 6)
-- [ ] Edit sessions and ascents (PATCH)
+- [x] Edit sessions and ascents (PATCH)
 
 ## Phase 3: Heatmap
 - [ ] Per-day aggregation (shared logic + API endpoint)

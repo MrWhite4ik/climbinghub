@@ -1,0 +1,41 @@
+.page {
+  max-width: 720px;
+  padding: 16px 16px 96px;
+}
+
+.location {
+  margin: 8px 0 4px;
+  font-size: 1.5rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  color: var(--ion-color-medium);
+}
+
+.summary {
+  margin: 16px 0 8px;
+}
+
+.grade-badge.not-sent {
+  opacity: 0.55;
+  font-weight: 500;
+}
+
+.ascent-notes {
+  white-space: normal;
+}
+
+.stars ion-icon {
+  color: var(--ion-color-warning);
+  font-size: 0.9rem;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px;
+}

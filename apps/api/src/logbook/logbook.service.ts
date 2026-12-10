@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
+  checkAscentRules,
   familyOf,
   parseGrade,
   settingFor,
@@ -20,6 +21,8 @@ import {
   type SessionDto,
   type SessionListItemDto,
   type SessionRangeInput,
+  type UpdateAscentInput,
+  type UpdateSessionInput,
 } from '@climbinghub/shared';
 import { Types, type Model } from 'mongoose';
 import {
@@ -137,6 +140,41 @@ export class LogbookService {
     return dto!;
   }
 
+  async updateSession(
+    userId: string,
+    id: Types.ObjectId,
+    input: UpdateSessionInput,
+  ): Promise<SessionDto> {
+    const session = await this.sessions
+      .findOne({ _id: id, userId })
+      .lean<Lean<Session>>();
+    if (!session) throw new NotFoundException();
+
+    const update = setAndUnset({
+      date: input.date,
+      timeZone: input.timeZone,
+      durationMinutes: input.durationMinutes,
+      notes: input.notes,
+    });
+    if (
+      input.locationId !== undefined &&
+      input.locationId !== String(session.locationId)
+    ) {
+      const location = await this.findById(this.locations, input.locationId);
+      if (!location) throw badRequest('locationId', 'Unknown location.');
+      if (await this.ascents.exists({ sessionId: id })) {
+        throw badRequest(
+          'locationId',
+          'Climbs are tied to their location; move or delete them first.',
+        );
+      }
+      update.$set.locationId = location._id;
+    }
+
+    await this.sessions.updateOne({ _id: id, userId }, update);
+    return this.getSession(userId, id);
+  }
+
   async deleteSession(userId: string, id: Types.ObjectId): Promise<void> {
     const session = await this.sessions.findOneAndDelete({ _id: id, userId });
     if (!session) throw new NotFoundException();
@@ -178,6 +216,56 @@ export class LogbookService {
       notes: input.notes,
     });
     const [dto] = await this.toAscentDtos([ascent.toObject()]);
+    return dto!;
+  }
+
+  async updateAscent(
+    userId: string,
+    id: Types.ObjectId,
+    input: UpdateAscentInput,
+  ): Promise<AscentDto> {
+    const ascent = await this.ascents
+      .findOne({ _id: id, userId })
+      .lean<Lean<Ascent>>();
+    if (!ascent) throw new NotFoundException();
+    const climb = (await this.climbs
+      .findById(ascent.climbId)
+      .lean<Lean<Climb>>())!;
+
+    // Check the ascent as it will be after the edit, not just the changed fields.
+    const family = familyOf(climb.discipline);
+    const rules = checkAscentRules(
+      {
+        style: input.style ?? ascent.style,
+        attempts: input.attempts ?? ascent.attempts,
+        suggestedGrade:
+          input.suggestedGrade === null
+            ? undefined
+            : (input.suggestedGrade ?? ascent.suggestedGrade?.label),
+      },
+      family,
+    );
+    if (rules.problems.length > 0) {
+      throw new BadRequestException(
+        rules.problems.map((problem) => `${problem.field}: ${problem.message}`),
+      );
+    }
+
+    const update = setAndUnset({
+      style: input.style,
+      attempts: input.attempts,
+      rating: input.rating,
+      notes: input.notes,
+    });
+    if (rules.suggestedGrade === undefined) update.$unset.suggestedGrade = 1;
+    else update.$set.suggestedGrade = gradeFields(rules.suggestedGrade, family);
+
+    const updated = await this.ascents
+      .findOneAndUpdate({ _id: id, userId }, update, {
+        returnDocument: 'after',
+      })
+      .lean<Lean<Ascent>>();
+    const [dto] = await this.toAscentDtos([updated!]);
     return dto!;
   }
 
@@ -359,6 +447,22 @@ function gradeFields(label: string, family: GradeFamily) {
     system: parsed.grade.system,
     difficulty: parsed.grade.difficulty,
   };
+}
+
+/** An edit as MongoDB operators: values are set, `null` unsets, `undefined` is left alone. */
+function setAndUnset(fields: Record<string, unknown>): {
+  $set: Record<string, unknown>;
+  $unset: Record<string, 1>;
+} {
+  const update = {
+    $set: {} as Record<string, unknown>,
+    $unset: {} as Record<string, 1>,
+  };
+  for (const [field, value] of Object.entries(fields)) {
+    if (value === null) update.$unset[field] = 1;
+    else if (value !== undefined) update.$set[field] = value;
+  }
+  return update;
 }
 
 /** Same shape as the validation pipe's errors: `{ message: ["field: problem"] }`. */

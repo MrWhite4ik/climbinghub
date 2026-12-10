@@ -1,0 +1,242 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="cancelled.emit()">{{ texts.cancel }}</ion-button>
+    </ion-buttons>
+    <ion-title>{{ editing() ? texts.editTitle : texts.addTitle }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [strong]="true" (click)="submit()" [disabled]="busy()" data-testid="ascent-save">
+        {{ texts.save }}
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (editing()) {
+    @if (chosenClimb(); as climb) {
+      <h2 class="climb-title">
+        <span class="grade-badge">{{ grades.climb(climb) }}</span>
+        {{ climb.name }}
+      </h2>
+    }
+  } @else {
+    <ion-segment [value]="value().source" (ionChange)="setSource($event.detail.value)" data-testid="ascent-source">
+      <ion-segment-button value="new" data-testid="source-new"
+        ><ion-label>{{ texts.new }}</ion-label></ion-segment-button
+      >
+      <ion-segment-button value="existing" data-testid="source-existing"
+        ><ion-label>{{ texts.existing }}</ion-label></ion-segment-button
+      >
+    </ion-segment>
+
+    @if (value().source === 'new') {
+      <ion-input
+        class="field"
+        fill="outline"
+        labelPlacement="stacked"
+        [label]="texts.name"
+        [placeholder]="texts.namePlaceholder"
+        [value]="value().name"
+        (ionInput)="patch({ name: $event.detail.value ?? '' })"
+        data-testid="ascent-name"
+      ></ion-input>
+      @if (problem('name')) {
+        <ion-text color="danger"
+          ><p class="field-message" role="alert" data-testid="name-error">{{ problem('name') }}</p></ion-text
+        >
+      }
+
+      <ion-label class="field-label">{{ texts.discipline }}</ion-label>
+      <ion-segment
+        [scrollable]="true"
+        [value]="value().discipline"
+        (ionChange)="setDiscipline($event.detail.value)"
+        data-testid="ascent-discipline"
+      >
+        @for (discipline of disciplines; track discipline) {
+          <ion-segment-button [value]="discipline" [attr.data-testid]="'discipline-' + discipline">
+            <ion-label>{{ texts.disciplines[discipline] }}</ion-label>
+          </ion-segment-button>
+        }
+      </ion-segment>
+
+      <ion-input
+        class="field"
+        fill="outline"
+        labelPlacement="stacked"
+        [label]="texts.grade"
+        [placeholder]="gradePlaceholder()"
+        [value]="value().grade"
+        autocapitalize="off"
+        autocorrect="off"
+        [spellcheck]="false"
+        (ionInput)="patch({ grade: $event.detail.value ?? '' })"
+        data-testid="ascent-grade"
+      ></ion-input>
+      @if (problem('grade')) {
+        <ion-text color="danger"
+          ><p class="field-message" role="alert" data-testid="grade-error">{{ problem('grade') }}</p></ion-text
+        >
+      } @else if (preview()) {
+        <ion-note class="field-message" data-testid="grade-preview">{{ preview() }}</ion-note>
+      }
+    } @else {
+      <ion-searchbar
+        [placeholder]="texts.searchClimbs"
+        [debounce]="0"
+        (ionInput)="climbQuery.set($event.detail.value ?? '')"
+      ></ion-searchbar>
+      <ion-list lines="full">
+        @for (climb of climbs(); track climb.id) {
+          <ion-item
+            button
+            [detail]="false"
+            (click)="chooseClimb(climb)"
+            [color]="chosenClimb()?.id === climb.id ? 'light' : undefined"
+            [attr.aria-pressed]="chosenClimb()?.id === climb.id"
+            data-testid="climb-option"
+          >
+            <span slot="start" class="grade-badge">{{ grades.climb(climb) }}</span>
+            <ion-label>{{ climb.name }}</ion-label>
+            <ion-note slot="end">{{ texts.disciplines[climb.discipline] }}</ion-note>
+          </ion-item>
+        } @empty {
+          <ion-item lines="none"
+            ><ion-note>{{ texts.noClimbsHere }}</ion-note></ion-item
+          >
+        }
+      </ion-list>
+      @if (problem('climb')) {
+        <ion-text color="danger"
+          ><p role="alert">{{ problem('climb') }}</p></ion-text
+        >
+      }
+    }
+  }
+
+  <ion-label class="field-label">{{ texts.style }}</ion-label>
+  <ion-segment
+    [scrollable]="true"
+    [value]="value().style"
+    (ionChange)="setStyle($event.detail.value)"
+    data-testid="ascent-style"
+  >
+    @for (style of styles(); track style) {
+      <ion-segment-button [value]="style" [attr.data-testid]="'style-' + style">
+        <ion-label>{{ texts.styles[style] }}</ion-label>
+      </ion-segment-button>
+    }
+  </ion-segment>
+  <ion-note class="hint">{{ texts.styleHints[value().style] }}</ion-note>
+
+  <div class="attempts">
+    <ion-label>{{ texts.attempts }}</ion-label>
+    <ion-button
+      fill="outline"
+      size="small"
+      (click)="changeAttempts(-1)"
+      [disabled]="attemptsLocked() || value().attempts <= 1"
+      aria-label="One attempt fewer"
+    >
+      <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
+    </ion-button>
+    <ion-input
+      class="attempts-input"
+      type="number"
+      inputmode="numeric"
+      [min]="1"
+      [value]="value().attempts"
+      [disabled]="attemptsLocked()"
+      (ionChange)="setAttempts($event.detail.value)"
+      [attr.aria-label]="texts.attempts"
+      data-testid="ascent-attempts"
+    ></ion-input>
+    <ion-button
+      fill="outline"
+      size="small"
+      (click)="changeAttempts(1)"
+      [disabled]="attemptsLocked()"
+      aria-label="One attempt more"
+    >
+      <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+    </ion-button>
+  </div>
+
+  @if (problem('attempts')) {
+    <ion-text color="danger"
+      ><p class="field-message" role="alert">{{ problem('attempts') }}</p></ion-text
+    >
+  }
+
+  @if (isSend()) {
+    <ion-input
+      class="field"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="texts.suggested"
+      [value]="value().suggestedGrade"
+      autocapitalize="off"
+      autocorrect="off"
+      [spellcheck]="false"
+      (ionInput)="patch({ suggestedGrade: $event.detail.value ?? '' })"
+      data-testid="ascent-suggested"
+    ></ion-input>
+    @if (problem('suggestedGrade')) {
+      <ion-text color="danger"
+        ><p class="field-message" role="alert" data-testid="suggested-error">
+          {{ problem('suggestedGrade') }}
+        </p></ion-text
+      >
+    } @else {
+      <ion-note class="field-message">{{ suggestedPreview() || texts.suggestedHint }}</ion-note>
+    }
+  }
+
+  <div class="rating" role="group" [attr.aria-label]="texts.rating">
+    <ion-label>{{ texts.rating }}</ion-label>
+    @for (n of stars; track n) {
+      <ion-button
+        fill="clear"
+        size="small"
+        (click)="rate(n)"
+        [attr.aria-label]="n + (n === 1 ? ' star' : ' stars')"
+        [attr.aria-pressed]="value().rating === n"
+      >
+        <ion-icon slot="icon-only" [name]="(value().rating ?? 0) >= n ? 'star' : 'star-outline'"></ion-icon>
+      </ion-button>
+    }
+  </div>
+
+  <ion-textarea
+    class="field"
+    fill="outline"
+    labelPlacement="stacked"
+    [label]="texts.notes"
+    [placeholder]="texts.notesPlaceholder"
+    [autoGrow]="true"
+    [value]="value().notes"
+    (ionInput)="patch({ notes: $event.detail.value ?? '' })"
+    data-testid="ascent-notes"
+  ></ion-textarea>
+
+  @for (message of errors(); track message) {
+    <ion-text color="danger"
+      ><p role="alert">{{ message }}</p></ion-text
+    >
+  }
+
+  @if (editing()) {
+    <ion-button
+      class="delete"
+      expand="block"
+      fill="clear"
+      color="danger"
+      (click)="remove.emit()"
+      data-testid="ascent-delete"
+    >
+      <ion-icon slot="start" name="trash-outline"></ion-icon>
+      {{ texts.delete }}
+    </ion-button>
+  }
+</ion-content>

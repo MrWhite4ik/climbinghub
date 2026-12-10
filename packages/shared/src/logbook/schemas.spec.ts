@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+  checkAscentRules,
   createAscentSchema,
   createLocationSchema,
   createSessionSchema,
   sessionRangeSchema,
+  updateAscentSchema,
+  updateSessionSchema,
   validateGradeFor,
 } from './schemas.js';
 
@@ -140,5 +143,63 @@ describe('sessionRangeSchema', () => {
     expect(problems(sessionRangeSchema, { from: '2026-12-31', to: '2026-01-01' })).toEqual([
       'to: The end date is before the start date.',
     ]);
+  });
+});
+
+describe('updateSessionSchema', () => {
+  it('accepts any subset of fields, and null to clear optional ones', () => {
+    expect(updateSessionSchema.parse({})).toEqual({});
+    expect(updateSessionSchema.parse({ notes: null, durationMinutes: null, date: '2026-12-07' })).toEqual({
+      notes: null,
+      durationMinutes: null,
+      date: '2026-12-07',
+    });
+  });
+
+  it('uses the same rules as creating a session', () => {
+    expect(problems(updateSessionSchema, { date: '2026-02-30' })).toEqual(['date: Use a real date as YYYY-MM-DD.']);
+  });
+});
+
+describe('updateAscentSchema', () => {
+  it('accepts any subset of fields, and null to clear optional ones', () => {
+    expect(updateAscentSchema.parse({ style: 'redpoint', attempts: 4, suggestedGrade: null, rating: null })).toEqual({
+      style: 'redpoint',
+      attempts: 4,
+      suggestedGrade: null,
+      rating: null,
+    });
+  });
+
+  it('does not allow moving an ascent to another climb', () => {
+    expect(updateAscentSchema.parse({ climbId: 'c2', notes: 'x' })).toEqual({ notes: 'x' });
+  });
+});
+
+describe('checkAscentRules', () => {
+  it('passes a valid send and returns the canonical suggested grade', () => {
+    expect(checkAscentRules({ style: 'redpoint', attempts: 3, suggestedGrade: '7c' }, 'boulder')).toEqual({
+      problems: [],
+      suggestedGrade: '7C',
+    });
+  });
+
+  it('lists every broken rule with its field', () => {
+    expect(checkAscentRules({ style: 'flash', attempts: 2 }, 'boulder').problems).toEqual([
+      { field: 'attempts', message: 'A flash or onsight is done in one attempt.' },
+    ]);
+    expect(checkAscentRules({ style: 'attempt', attempts: 2, suggestedGrade: '7A' }, 'boulder').problems).toEqual([
+      { field: 'suggestedGrade', message: 'Only a send can suggest a grade.' },
+    ]);
+    expect(checkAscentRules({ style: 'repeat', attempts: 1, suggestedGrade: 'V5' }, 'route').problems).toEqual([
+      { field: 'suggestedGrade', message: 'Not a route grade we know.' },
+    ]);
+  });
+
+  it('skips the grade check when the family is not known yet', () => {
+    expect(checkAscentRules({ style: 'repeat', attempts: 1, suggestedGrade: 'anything' })).toEqual({
+      problems: [],
+      suggestedGrade: 'anything',
+    });
   });
 });
