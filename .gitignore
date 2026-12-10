@@ -1,0 +1,24 @@
+node_modules/
+dist/
+www/
+.angular/
+coverage/
+*.log
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Native build output (Capacitor)
+android/app/build/
+ios/App/Pods/
+ios/App/build/
+
+# Local data (Docker volumes, test uploads)
+.data/
+uploads/
+
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
