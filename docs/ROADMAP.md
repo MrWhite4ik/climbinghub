@@ -12,9 +12,12 @@
 - [x] Lint, format and test scripts; CI on GitHub Actions
 
 ## Phase 2: Core logging
-- [ ] Grade systems + conversion table in `packages/shared` (test first)
-- [ ] Sessions and climbs: API + database
+- [x] Grade systems + conversion table in `packages/shared` (test first)
+- [x] Consensus grade calculation in `packages/shared` (test first)
+- [ ] Climbs (shared) and ascents (personal): API + database
+- [ ] Sessions: API + database
 - [ ] Log-a-session flow and session detail screen
+- [ ] Display scale setting (Font or V, French or YDS)
 - [ ] Temporary single dev user (real auth in phase 6)
 
 ## Phase 3: Heatmap
@@ -39,6 +42,7 @@
 ## Phase 6: Accounts
 - [ ] Email + Google + Apple sign-in
 - [ ] Privacy settings and visibility rules
+- [ ] Grade votes from other climbers feed the consensus grade
 - [ ] Profile picture: upload, square crop, resize, EXIF stripped
 
 ## Phase 7: Offline-first

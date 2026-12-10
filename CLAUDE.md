@@ -57,9 +57,13 @@ Read these first:
 
 ## Rules
 
-- Grades: store a normalised internal difficulty value next to the original
-  grade and grade system. Never compare grade strings directly; always use
-  `packages/shared` grade logic.
+- Grades: store the grade exactly as entered (label + scale) next to its
+  difficulty number. Never compare grade strings directly; always use
+  `packages/shared` grade logic (`parseGrade`, `formatDifficulty`,
+  `compareGrades`). The tables in `packages/shared/src/grades/tables.ts`
+  are the source of truth: changing a number needs a decision first.
+- Climbs vs ascents: a `Climb` is the boulder or route (shared); an
+  `Ascent` is one person's log of it. Never put personal data on a climb.
 - Dates: a session belongs to the local calendar day where it happened.
   Store the timezone with the session so the heatmap never shifts days.
 - Locations: coordinates are private by default. Strip EXIF data from any

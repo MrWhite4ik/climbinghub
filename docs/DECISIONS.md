@@ -16,6 +16,28 @@
   drops later, `/api/health` reports `degraded` and the driver reconnects
   by itself. (Mongoose's lazy mode was rejected: it never retries a failed
   first connection.)
+- **Grade tables** (2026-12-10). The source of truth is
+  `packages/shared/src/grades/tables.ts`, covered by tests.
+  - Boulders, Font ↔ V: 3 = VB, 4 and 4+ = V0, 5 = V1, 5+ = V2,
+    6A/6A+ = V3, 6B/6B+ = V4, 6C/6C+ = V5, 7A = V6, 7A+ = V7, 7B/7B+ = V8,
+    7C = V9, 7C+ = V10, 8A = V11, 8A+ = V12, 8B = V13, 8B+ = V14, 8C = V15,
+    8C+ = V16, 9A = V17.
+  - Routes, French ↔ YDS: 4a = 5.5, 4b = 5.6, 4c = 5.7, 5a/5b = 5.8,
+    5c = 5.9, 6a = 5.10a, 6a+ = 5.10b, 6b = 5.10c, 6b+ = 5.10d,
+    6c = 5.11a/b, 6c+ = 5.11c, 7a = 5.11d, 7a+ = 5.12a, 7b = 5.12b,
+    7b+ = 5.12c, 7c = 5.12d, 7c+ = 5.13a, 8a = 5.13b, … 9c = 5.15d.
+  - Difficulty numbers: steps of 10 on the finer scale (Font, French).
+    A V grade covering two Font grades sits halfway (V8 = 135, between
+    7B = 130 and 7B+ = 140); YDS 5.11a and 5.11b share 100.
+  - One table for everyone; no alternative tables, so rankings and top 6
+    lists never differ between users.
+  - Display: the nearest grade, or a slash grade ("7B/7B+") when a value is
+    exactly halfway.
+- **Consensus grading** (2026-12-10). Median of the suggested grades of
+  everyone who sent the climb (one vote each), shown once there are at
+  least 3 votes; the original grade before that. Gyms keep the setter's
+  grade as official. Needs the shared `Climb` / personal `Ascent` split in
+  the data model.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.
@@ -40,10 +62,6 @@ afterwards.
 ### Auth provider (blocks phase 6)
 Options: AWS Cognito, Firebase Auth, own JWT auth in NestJS. Apple sign-in is
 required on iOS if other social logins are offered.
-
-### Grade conversion table (blocks phase 2)
-Font ↔ V-scale and French ↔ YDS have no single official table. Pick one
-widely used source and document it here.
 
 ### API hosting (blocks phase 9)
 Options: ECS Fargate, App Runner, Lambda; MongoDB Atlas vs. DocumentDB.

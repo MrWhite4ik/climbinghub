@@ -27,3 +27,20 @@ test('switches to the Map tab', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/tabs\/map$/);
 });
+
+test('converts grades typed into the grade converter', async ({ page }) => {
+  await page.route('**/api/health', (route) => route.abort());
+  await page.goto('/tabs/profile');
+
+  const input = page.getByTestId('grade-input').locator('input');
+  await input.fill('7c+');
+  await expect(page.getByTestId('conversion-v')).toContainText('V10');
+  await expect(page.getByTestId('conversion-font')).toContainText('7C+');
+
+  await input.fill('6C/7A');
+  await expect(page.getByTestId('grade-error')).toContainText('two neighbouring grades');
+
+  await page.locator('ion-segment-button[value="route"]').click();
+  await input.fill('7c');
+  await expect(page.getByTestId('conversion-yds')).toContainText('5.12d');
+});
