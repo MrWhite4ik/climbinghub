@@ -1,0 +1,18 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>{{ texts.title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">{{ texts.title }}</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <app-api-status />
+  <ion-text color="medium">
+    <p>{{ texts.heatmapPlaceholder }}</p>
+  </ion-text>
+</ion-content>

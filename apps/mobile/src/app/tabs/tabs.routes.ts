@@ -1,0 +1,34 @@
+import type { Routes } from '@angular/router';
+
+import { TabsPage } from './tabs.page';
+
+export const routes: Routes = [
+  {
+    path: 'tabs',
+    component: TabsPage,
+    children: [
+      {
+        path: 'log',
+        loadComponent: () => import('../pages/log/log.page').then((m) => m.LogPage),
+      },
+      {
+        path: 'map',
+        loadComponent: () => import('../pages/map/map.page').then((m) => m.MapPage),
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('../pages/profile/profile.page').then((m) => m.ProfilePage),
+      },
+      {
+        path: '',
+        redirectTo: '/tabs/log',
+        pathMatch: 'full',
+      },
+    ],
+  },
+  {
+    path: '',
+    redirectTo: '/tabs/log',
+    pathMatch: 'full',
+  },
+];

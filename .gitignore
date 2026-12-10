@@ -3,6 +3,9 @@ dist/
 www/
 .angular/
 coverage/
+*.tsbuildinfo
+test-results/
+playwright-report/
 *.log
 
 # Secrets and local config
