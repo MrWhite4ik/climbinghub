@@ -2,14 +2,14 @@
 
 ## Phase 0: Project setup
 - [x] Project folder, docs, CLAUDE.md, git repo
-- [ ] Settle the open decisions in `DECISIONS.md` that block phase 1
-- [ ] Private GitHub repo on the personal account
+- [x] Settle the open decisions in `DECISIONS.md` that block phase 1
+- [x] Public GitHub repo (MIT) on the personal account
 
 ## Phase 1: Foundation
-- [ ] Workspace scaffold: `apps/mobile`, `apps/api`, `packages/shared`
-- [ ] Docker Compose: api, mongo, minio
-- [ ] API health endpoint; app shell with tab navigation
-- [ ] Lint, format and test scripts; CI on GitHub Actions
+- [x] Workspace scaffold: `apps/mobile`, `apps/api`, `packages/shared`
+- [x] Docker Compose: mongo, api (S3 emulator moved to phase 4)
+- [x] API health endpoint; app shell with tab navigation
+- [x] Lint, format and test scripts; CI on GitHub Actions
 
 ## Phase 2: Core logging
 - [ ] Grade systems + conversion table in `packages/shared` (test first)
@@ -24,7 +24,8 @@
 - [ ] Keyboard and screen-reader support
 
 ## Phase 4: Photos
-- [ ] Pre-signed uploads (MinIO locally, S3 later)
+- [ ] Choose and add a local S3 emulator to Docker Compose
+- [ ] Pre-signed uploads (local emulator, S3 later)
 - [ ] Client compression and thumbnails
 - [ ] EXIF GPS reading; EXIF stripping for shared photos
 

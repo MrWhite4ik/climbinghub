@@ -12,22 +12,48 @@ Read these first:
 - `docs/DECISIONS.md`: open and settled technical decisions
 - `docs/MARKET.md`: similar apps and how we differ
 
-## Stack (planned)
+## Stack
 
-- App: Angular + Ionic + Capacitor (one codebase → web, iOS, Android)
-- API: Node.js + NestJS, TypeScript (strict) end to end
-- DB: MongoDB, with 2dsphere indexes for location queries
-- Images: S3 (pre-signed uploads) + CloudFront; MinIO locally
-- Local dev: Docker Compose (api, mongo, minio)
-- Tests: unit tests for all domain logic; e2e tests for the main flows
+- npm workspaces monorepo, Node 22 (`.nvmrc`)
+- App: Angular 22 + Ionic 9 + Capacitor 9 (one codebase → web, iOS, Android)
+- API: NestJS 12 + Mongoose, TypeScript (strict) end to end
+- DB: MongoDB 8.0, with 2dsphere indexes for location queries
+- Images (phase 4): S3 (pre-signed uploads) + CloudFront; local S3 emulator
+  still to choose (see `docs/DECISIONS.md`)
+- Local dev: Docker Compose (mongo, api)
+- Tests: Vitest everywhere; Playwright for browser tests of the app
 
-## Planned layout
+## Layout
 
-- `apps/mobile/`: Ionic Angular app (web + native)
-- `apps/api/`: NestJS API
+- `apps/mobile/`: Ionic Angular app (web + native). User-facing text lives
+  in `src/app/texts.ts`. API base URL in `src/environments/`.
+- `apps/api/`: NestJS API, all routes under `/api`. Settings come from
+  environment variables through `src/config.ts` (validated, with local
+  defaults). `configureApp()` holds the HTTP setup shared by `main.ts` and
+  the e2e tests.
 - `packages/shared/`: types and pure domain logic shared by app and API
   (grade systems and conversion, heatmap aggregation, validation). No
-  framework imports. Fully unit-tested.
+  framework imports. Fully unit-tested. Built to `dist/`; the root scripts
+  build it first.
+
+## Commands (from the repo root)
+
+- `npm run db:up` / `npm run db:down`: start or stop MongoDB in Docker
+- `npm run dev:api`: API on http://localhost:3000/api (needs `db:up`)
+- `npm run dev:mobile`: app on http://localhost:4200
+- `docker compose up -d --build`: MongoDB + API, both in Docker
+- `npm run lint`, `npm test`, `npm run build`
+- `npm run test:browser:docker`: Playwright tests inside the official
+  Playwright image (WSL lacks Chromium's system libraries)
+
+## Gotchas
+
+- The API is ESM only: relative imports end in `.js`, there is no
+  `__dirname` (use `import.meta.dirname`), mocks are `vi.fn()`.
+- Ionic patches `textContent` and `childNodes` on some components; in unit
+  tests read rendered text from `innerHTML`.
+- After changing `packages/shared`, rebuild it (`npm run build:shared`) or
+  run its `dev` script so the app and API see the change.
 
 ## Rules
 

@@ -1,0 +1,7 @@
+{
+  "name": "ClimbingHub",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
