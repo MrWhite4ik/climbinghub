@@ -1,7 +1,11 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
-import { summariseHealth, type CheckStatus, type HealthResponse } from '@climbinghub/shared';
+import {
+  summariseHealth,
+  type CheckStatus,
+  type HealthResponse,
+} from '@climbinghub/shared';
 import { APP_CONFIG } from '../app-config.token.js';
 import type { AppConfig } from '../config.js';
 
@@ -34,7 +38,10 @@ export class HealthController {
     let timer: NodeJS.Timeout | undefined;
     try {
       const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('ping timed out')), PING_TIMEOUT_MS);
+        timer = setTimeout(
+          () => reject(new Error('ping timed out')),
+          PING_TIMEOUT_MS,
+        );
       });
       await Promise.race([this.connection.db.admin().ping(), timeout]);
       return 'up';

@@ -38,6 +38,18 @@
   least 3 votes; the original grade before that. Gyms keep the setter's
   grade as official. Needs the shared `Climb` / personal `Ascent` split in
   the data model.
+- **Locations are name-only until the maps** (2026-12-10). A location is
+  a name and a type (crag or gym); coordinates are added in phase 5, so
+  existing locations get pinned rather than re-entered.
+- **Climb identity** (2026-12-10). A climb is unique by location +
+  discipline + name, ignoring case and extra spaces (enforced by a unique
+  index). Logging a "new" climb that already exists reuses it and keeps its
+  original grade.
+- **Validation lives in `packages/shared`** (2026-12-10). Zod schemas,
+  used by the API through Nest's `StandardSchemaValidationPipe`, and
+  available to the app's forms.
+- **API tests use a real MongoDB in memory** (2026-12-10), the same
+  version as Docker, instead of mocks: queries and indexes are tested too.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.

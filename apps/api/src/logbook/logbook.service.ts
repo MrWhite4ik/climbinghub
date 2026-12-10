@@ -1,0 +1,384 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import {
+  familyOf,
+  parseGrade,
+  settingFor,
+  summariseAscents,
+  validateGradeFor,
+  type AscentDto,
+  type ClimbDto,
+  type CreateAscentInput,
+  type CreateLocationInput,
+  type CreateSessionInput,
+  type GradeFamily,
+  type LocationDto,
+  type SessionDto,
+  type SessionListItemDto,
+  type SessionRangeInput,
+} from '@climbinghub/shared';
+import { Types, type Model } from 'mongoose';
+import {
+  sessionFields,
+  toAscentDto,
+  toClimbDto,
+  toLocationDto,
+  type Lean,
+} from './mappers.js';
+import { Ascent } from './schemas/ascent.schema.js';
+import { Climb, nameKey } from './schemas/climb.schema.js';
+import { Location } from './schemas/location.schema.js';
+import { Session } from './schemas/session.schema.js';
+
+const SEARCH_LIMIT = 50;
+
+@Injectable()
+export class LogbookService {
+  constructor(
+    @InjectModel(Location.name) private readonly locations: Model<Location>,
+    @InjectModel(Climb.name) private readonly climbs: Model<Climb>,
+    @InjectModel(Session.name) private readonly sessions: Model<Session>,
+    @InjectModel(Ascent.name) private readonly ascents: Model<Ascent>,
+  ) {}
+
+  // Locations and climbs (shared by everyone)
+
+  async createLocation(
+    userId: string,
+    input: CreateLocationInput,
+  ): Promise<LocationDto> {
+    const location = await this.locations.create({
+      ...input,
+      createdBy: userId,
+    });
+    return toLocationDto(location.toObject());
+  }
+
+  async findLocations(query?: string): Promise<LocationDto[]> {
+    const filter = query?.trim()
+      ? { name: { $regex: escapeRegex(query.trim()), $options: 'i' } }
+      : {};
+    const locations = await this.locations
+      .find(filter)
+      .sort({ name: 1 })
+      .limit(SEARCH_LIMIT)
+      .lean<Lean<Location>[]>();
+    return locations.map(toLocationDto);
+  }
+
+  async findClimbs(
+    locationId: Types.ObjectId,
+    query?: string,
+  ): Promise<ClimbDto[]> {
+    if (!(await this.locations.exists({ _id: locationId })))
+      throw new NotFoundException();
+    const filter = query?.trim()
+      ? { locationId, nameKey: { $regex: escapeRegex(nameKey(query)) } }
+      : { locationId };
+    const climbs = await this.climbs
+      .find(filter)
+      .sort({ nameKey: 1 })
+      .limit(SEARCH_LIMIT)
+      .lean<Lean<Climb>[]>();
+    return this.toClimbDtos(climbs);
+  }
+
+  // Sessions (personal)
+
+  async createSession(
+    userId: string,
+    input: CreateSessionInput,
+  ): Promise<SessionDto> {
+    const location = await this.findById(this.locations, input.locationId);
+    if (!location) throw badRequest('locationId', 'Unknown location.');
+    const session = await this.sessions.create({
+      ...input,
+      userId,
+      locationId: location._id,
+    });
+    const [dto] = await this.toSessionDtos([session.toObject()]);
+    return dto!;
+  }
+
+  async listSessions(
+    userId: string,
+    range: SessionRangeInput,
+  ): Promise<SessionListItemDto[]> {
+    const date: Record<string, string> = {};
+    if (range.from) date.$gte = range.from;
+    if (range.to) date.$lte = range.to;
+    const sessions = await this.sessions
+      .find({ userId, ...(Object.keys(date).length > 0 && { date }) })
+      .sort({ date: -1, createdAt: -1 })
+      .lean<Lean<Session>[]>();
+    const dtos = await this.toSessionDtos(sessions);
+    return dtos.map(({ ascents: _ascents, ...item }) => item);
+  }
+
+  /** Every session on one local date: what a heatmap day opens. */
+  async sessionsOn(userId: string, date: string): Promise<SessionDto[]> {
+    const sessions = await this.sessions
+      .find({ userId, date })
+      .sort({ createdAt: 1 })
+      .lean<Lean<Session>[]>();
+    return this.toSessionDtos(sessions);
+  }
+
+  async getSession(userId: string, id: Types.ObjectId): Promise<SessionDto> {
+    const session = await this.sessions
+      .findOne({ _id: id, userId })
+      .lean<Lean<Session>>();
+    if (!session) throw new NotFoundException();
+    const [dto] = await this.toSessionDtos([session]);
+    return dto!;
+  }
+
+  async deleteSession(userId: string, id: Types.ObjectId): Promise<void> {
+    const session = await this.sessions.findOneAndDelete({ _id: id, userId });
+    if (!session) throw new NotFoundException();
+    await this.ascents.deleteMany({ sessionId: id, userId });
+  }
+
+  // Ascents (personal)
+
+  async addAscent(
+    userId: string,
+    sessionId: Types.ObjectId,
+    input: CreateAscentInput,
+  ): Promise<AscentDto> {
+    const session = await this.sessions
+      .findOne({ _id: sessionId, userId })
+      .lean<Lean<Session>>();
+    if (!session) throw new NotFoundException();
+
+    const climb = input.newClimb
+      ? await this.findOrCreateClimb(userId, session.locationId, input.newClimb)
+      : await this.existingClimbAt(session.locationId, input.climbId!);
+
+    let suggestedGrade;
+    if (input.suggestedGrade !== undefined) {
+      const family = familyOf(climb.discipline);
+      const checked = validateGradeFor(input.suggestedGrade, family);
+      if (!checked.ok) throw badRequest('suggestedGrade', checked.message);
+      suggestedGrade = gradeFields(checked.label, family);
+    }
+
+    const ascent = await this.ascents.create({
+      userId,
+      sessionId,
+      climbId: climb._id,
+      style: input.style,
+      attempts: input.attempts,
+      suggestedGrade,
+      rating: input.rating,
+      notes: input.notes,
+    });
+    const [dto] = await this.toAscentDtos([ascent.toObject()]);
+    return dto!;
+  }
+
+  async deleteAscent(userId: string, id: Types.ObjectId): Promise<void> {
+    const ascent = await this.ascents.findOneAndDelete({ _id: id, userId });
+    if (!ascent) throw new NotFoundException();
+  }
+
+  // Helpers
+
+  /**
+   * A climb is identified by location + discipline + name (case and spaces
+   * ignored). If it exists, it is reused and keeps its original grade.
+   */
+  private async findOrCreateClimb(
+    userId: string,
+    locationId: Types.ObjectId,
+    newClimb: NonNullable<CreateAscentInput['newClimb']>,
+  ): Promise<Lean<Climb>> {
+    const location = await this.locations
+      .findById(locationId)
+      .lean<Lean<Location>>();
+    if (!location) throw new NotFoundException();
+    const key = {
+      locationId,
+      discipline: newClimb.discipline,
+      nameKey: nameKey(newClimb.name),
+    };
+    const grade = gradeFields(newClimb.grade, familyOf(newClimb.discipline));
+    const insert = {
+      ...key,
+      name: newClimb.name,
+      setting: settingFor(location.type),
+      gradeLabel: grade.label,
+      gradeSystem: grade.system,
+      difficulty: grade.difficulty,
+      createdBy: userId,
+    };
+    try {
+      return (await this.climbs
+        .findOneAndUpdate(
+          key,
+          { $setOnInsert: insert },
+          { upsert: true, returnDocument: 'after' },
+        )
+        .lean<Lean<Climb>>())!;
+    } catch (error) {
+      // Two requests created the same climb at once: the unique index let one win.
+      if (isDuplicateKeyError(error))
+        return (await this.climbs.findOne(key).lean<Lean<Climb>>())!;
+      throw error;
+    }
+  }
+
+  private async existingClimbAt(
+    locationId: Types.ObjectId,
+    climbId: string,
+  ): Promise<Lean<Climb>> {
+    const climb = await this.findById(this.climbs, climbId);
+    if (!climb) throw badRequest('climbId', 'Unknown climb.');
+    if (!climb.locationId.equals(locationId))
+      throw badRequest('climbId', 'That climb is at another location.');
+    return climb;
+  }
+
+  private async findById<T>(
+    model: Model<T>,
+    id: string,
+  ): Promise<Lean<T> | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    return model.findById(id).lean<Lean<T>>();
+  }
+
+  /** Each climber's latest grade suggestion per climb (sends only): one vote per person. */
+  private async votesFor(
+    climbIds: Types.ObjectId[],
+  ): Promise<Map<string, number[]>> {
+    if (climbIds.length === 0) return new Map();
+    const rows = await this.ascents.aggregate<{
+      _id: Types.ObjectId;
+      votes: number[];
+    }>([
+      {
+        $match: {
+          climbId: { $in: climbIds },
+          suggestedGrade: { $exists: true },
+          style: { $ne: 'attempt' },
+        },
+      },
+      { $sort: { createdAt: 1 } },
+      {
+        $group: {
+          _id: { climbId: '$climbId', userId: '$userId' },
+          difficulty: { $last: '$suggestedGrade.difficulty' },
+        },
+      },
+      { $group: { _id: '$_id.climbId', votes: { $push: '$difficulty' } } },
+    ]);
+    return new Map(rows.map((row) => [String(row._id), row.votes]));
+  }
+
+  private async toClimbDtos(climbs: Lean<Climb>[]): Promise<ClimbDto[]> {
+    const votes = await this.votesFor(climbs.map((climb) => climb._id));
+    return climbs.map((climb) =>
+      toClimbDto(climb, votes.get(String(climb._id)) ?? []),
+    );
+  }
+
+  private async toAscentDtos(ascents: Lean<Ascent>[]): Promise<AscentDto[]> {
+    const climbIds = unique(ascents.map((ascent) => String(ascent.climbId)));
+    const climbs = await this.climbs
+      .find({ _id: { $in: climbIds } })
+      .lean<Lean<Climb>[]>();
+    const climbDtos = new Map(
+      (await this.toClimbDtos(climbs)).map((climb) => [climb.id, climb]),
+    );
+    return ascents.map((ascent) =>
+      toAscentDto(ascent, climbDtos.get(String(ascent.climbId))!),
+    );
+  }
+
+  private async toSessionDtos(
+    sessions: Lean<Session>[],
+  ): Promise<SessionDto[]> {
+    if (sessions.length === 0) return [];
+    const ascents = await this.ascents
+      .find({ sessionId: { $in: sessions.map((session) => session._id) } })
+      .sort({ createdAt: 1 })
+      .lean<Lean<Ascent>[]>();
+    const ascentDtos = await this.toAscentDtos(ascents);
+    const bySession = new Map<string, AscentDto[]>();
+    for (const ascent of ascentDtos) {
+      bySession.set(ascent.sessionId, [
+        ...(bySession.get(ascent.sessionId) ?? []),
+        ascent,
+      ]);
+    }
+
+    const locationIds = unique(
+      sessions.map((session) => String(session.locationId)),
+    );
+    const locations = await this.locations
+      .find({ _id: { $in: locationIds } })
+      .lean<Lean<Location>[]>();
+    const locationDtos = new Map(
+      locations.map((location) => [
+        String(location._id),
+        toLocationDto(location),
+      ]),
+    );
+
+    return sessions.map((session) => {
+      const sessionAscents = bySession.get(String(session._id)) ?? [];
+      return {
+        ...sessionFields(
+          session,
+          locationDtos.get(String(session.locationId))!,
+        ),
+        ascents: sessionAscents,
+        summary: summariseAscents(
+          sessionAscents.map((ascent) => ({
+            discipline: ascent.climb.discipline,
+            difficulty: ascent.climb.consensus.difficulty,
+            style: ascent.style,
+          })),
+        ),
+      };
+    });
+  }
+}
+
+/** Canonical grade label → stored grade fields. The label was already validated. */
+function gradeFields(label: string, family: GradeFamily) {
+  const parsed = parseGrade(label, family);
+  if (!parsed.ok)
+    throw new Error(`Grade "${label}" was validated but does not parse`);
+  return {
+    label: parsed.grade.label,
+    system: parsed.grade.system,
+    difficulty: parsed.grade.difficulty,
+  };
+}
+
+/** Same shape as the validation pipe's errors: `{ message: ["field: problem"] }`. */
+function badRequest(field: string, message: string): BadRequestException {
+  return new BadRequestException([`${field}: ${message}`]);
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 11000
+  );
+}
