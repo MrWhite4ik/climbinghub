@@ -66,3 +66,6 @@
 
 ## Later
 Friends and feed, shared crag database, topo drawings, gym integrations.
+
+- [ ] Heatmap day types: rest, stabilisation/stretching and recovery days in
+  their own colours next to green climbing days (see `SPEC.md` §1)
