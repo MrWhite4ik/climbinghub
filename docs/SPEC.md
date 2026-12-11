@@ -10,6 +10,22 @@
 - Hover or tap a cell: tooltip with date, number of climbs and hardest grade.
 - Click a cell: open that day's session detail.
 
+### Planned later: other day types on the heatmap (idea, not scheduled)
+
+- Besides climbing days (green, as on GitHub), the user can mark other kinds
+  of days, each with its own colour, so the heatmap shows the whole training
+  picture, not only climbing:
+  - **Rest day**: full rest.
+  - **Stabilisation / stretching day**: mobility, core, antagonist work.
+  - **Recovery day**: light activity, e.g. after an injury or a hard trip.
+- Climbing days keep the green intensity scale; other day types use one flat
+  colour each (no intensity). Colours to be chosen later; they must stay
+  readable in light and dark mode and not rely on colour alone (legend,
+  tooltip text).
+- Open questions: can a day be both climbing and stretching? Quick
+  "mark as rest" from the heatmap, or only from a day form? Do rest days
+  count for streak badges?
+
 ## 2. Session detail (one day)
 
 - Date, location (area, crag or gym), duration, conditions (optional), notes.
