@@ -18,6 +18,11 @@ describe('HeatmapComponent', () => {
   let fixture: ComponentFixture<HeatmapComponent>;
   let host: HTMLElement;
 
+  // The test DOM has no layout, so no scrollIntoView; the component calls it when moving focus.
+  beforeAll(() => {
+    Element.prototype.scrollIntoView ??= () => undefined;
+  });
+
   async function render(days: HeatmapDayDto[], today = '2026-12-13'): Promise<void> {
     await TestBed.configureTestingModule({ imports: [HeatmapComponent] }).compileComponents();
     fixture = TestBed.createComponent(HeatmapComponent);
