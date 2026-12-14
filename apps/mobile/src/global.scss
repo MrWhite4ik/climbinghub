@@ -39,7 +39,6 @@
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
 
-
 /* ---- Base ---------------------------------------------------------------- */
 
 body {
@@ -187,7 +186,8 @@ ion-card-title {
 
 /* Fields get a filled box (Ionic's iOS style has no outlined fields). */
 .ch-form ion-input:not(.attempts-input),
-.ch-form ion-textarea {
+.ch-form ion-textarea,
+ion-card ion-input {
   --padding-start: var(--ch-space-3);
   --padding-end: var(--ch-space-3);
   --highlight-color-focused: var(--ion-color-primary);
@@ -198,7 +198,8 @@ ion-card-title {
 }
 
 .ch-form ion-input:not(.attempts-input).has-focus,
-.ch-form ion-textarea.has-focus {
+.ch-form ion-textarea.has-focus,
+ion-card ion-input.has-focus {
   box-shadow: inset 0 0 0 2px var(--ion-color-primary);
 }
 

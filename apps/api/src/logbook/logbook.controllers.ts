@@ -14,6 +14,7 @@ import {
   createLocationSchema,
   createSessionSchema,
   heatmapRangeSchema,
+  kilterImportSchema,
   localDateSchema,
   sessionRangeSchema,
   updateAscentSchema,
@@ -25,6 +26,8 @@ import {
   type CreateSessionInput,
   type HeatmapDto,
   type HeatmapRangeInput,
+  type KilterImportInput,
+  type KilterImportResult,
   type LocationDto,
   type SessionDto,
   type SessionListItemDto,
@@ -172,5 +175,19 @@ export class HeatmapController {
     @Query({ schema: heatmapRangeSchema }) range: HeatmapRangeInput,
   ): Promise<HeatmapDto> {
     return this.logbook.heatmap(userId, range);
+  }
+}
+
+@Controller('imports')
+export class ImportsController {
+  constructor(private readonly logbook: LogbookService) {}
+
+  /** A Kilter Board logbook, parsed by the app from BoardLib's CSV. */
+  @Post('kilter')
+  kilter(
+    @CurrentUserId() userId: string,
+    @Body({ schema: kilterImportSchema }) body: KilterImportInput,
+  ): Promise<KilterImportResult> {
+    return this.logbook.importKilter(userId, body);
   }
 }

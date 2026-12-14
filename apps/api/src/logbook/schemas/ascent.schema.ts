@@ -47,6 +47,10 @@ export class Ascent {
   @Prop()
   notes?: string;
 
+  /** Set on imported ascents: importing the same log entry again finds it. */
+  @Prop()
+  importKey?: string;
+
   createdAt!: Date;
 }
 
@@ -54,3 +58,7 @@ export type AscentDocument = HydratedDocument<Ascent>;
 export const AscentSchema = SchemaFactory.createForClass(Ascent);
 AscentSchema.index({ sessionId: 1 });
 AscentSchema.index({ climbId: 1, userId: 1, createdAt: 1 });
+AscentSchema.index(
+  { userId: 1, importKey: 1 },
+  { unique: true, partialFilterExpression: { importKey: { $exists: true } } },
+);

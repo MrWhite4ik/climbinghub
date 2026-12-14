@@ -18,6 +18,7 @@ import { addCircleOutline, businessOutline, leafOutline } from 'ionicons/icons';
 import { catchError, debounceTime, from, of, switchMap } from 'rxjs';
 
 import { errorMessages } from '../../core/api-errors';
+import { locationIcon } from '../../core/locations';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { TEXTS } from '../../texts';
 
@@ -52,7 +53,7 @@ import { TEXTS } from '../../texts';
           (click)="picked.emit(location)"
           [attr.data-testid]="'location-' + location.id"
         >
-          <ion-icon slot="start" [name]="location.type === 'gym' ? 'business-outline' : 'leaf-outline'"></ion-icon>
+          <ion-icon slot="start" [name]="locationIcon(location.type)"></ion-icon>
           <ion-label>{{ location.name }}</ion-label>
           <ion-note slot="end">{{ texts.types[location.type] }}</ion-note>
         </ion-item>
@@ -90,6 +91,7 @@ import { TEXTS } from '../../texts';
   `,
 })
 export class LocationPickerComponent {
+  protected readonly locationIcon = locationIcon;
   readonly picked = output<LocationDto>();
 
   private readonly api = inject(LogbookApi);

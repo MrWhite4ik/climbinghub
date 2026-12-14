@@ -1,0 +1,133 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ texts.title }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="closed.emit()" data-testid="import-close">{{ texts.close }}</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="ch-form">
+    <!-- The real file input stays hidden; the button opens it. -->
+    <input
+      #file
+      class="visually-hidden"
+      type="file"
+      accept=".csv,text/csv"
+      tabindex="-1"
+      aria-hidden="true"
+      (change)="onFileChosen($event)"
+      data-testid="import-file"
+    />
+
+    @switch (step()) {
+      @case ('choose') {
+        <section class="ch-form-section intro">
+          <ion-icon class="hero-icon" name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+          <p>{{ texts.intro }}</p>
+          <ion-button expand="block" (click)="file.click()" data-testid="import-choose">{{ texts.choose }}</ion-button>
+        </section>
+      }
+
+      @case ('done') {
+        @if (result(); as result) {
+          <section class="ch-form-section done" data-testid="import-done">
+            <ion-icon class="hero-icon success" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+            <h2>{{ texts.doneTitle }}</h2>
+            <p role="status">
+              @if (result.added > 0) {
+                {{ texts.added(result.added, result.days) }}
+              } @else {
+                {{ texts.nothingNew }}
+              }
+              @if (result.alreadyImported > 0 && result.added > 0) {
+                {{ texts.alreadyImported(result.alreadyImported) }}
+              }
+            </p>
+            <ion-button expand="block" (click)="viewLog.emit()" data-testid="import-view-log">{{
+              texts.viewLog
+            }}</ion-button>
+          </section>
+        }
+      }
+
+      @default {
+        @if (plan(); as plan) {
+          <section class="ch-form-section" data-testid="import-preview">
+            <div class="file">
+              <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+              <span>{{ fileName() }}</span>
+            </div>
+            <h2 class="ch-form-title">{{ texts.previewTitle }}</h2>
+
+            <p class="visually-hidden">
+              {{ texts.days(plan.summary.days) }}, {{ texts.climbs(plan.summary.ascents) }},
+              {{ texts.flashes(plan.summary.flashes) }}.
+            </p>
+            <div class="ch-stats" aria-hidden="true">
+              <div class="ch-stat">
+                <span class="value tabular">{{ plan.summary.days }}</span>
+                <span class="label">{{ texts.statDays }}</span>
+              </div>
+              <div class="ch-stat">
+                <span class="value tabular">{{ plan.summary.ascents }}</span>
+                <span class="label">{{ texts.statClimbs }}</span>
+              </div>
+              <div class="ch-stat">
+                <span class="value tabular">{{ plan.summary.flashes }}</span>
+                <span class="label">{{ texts.statFlashes }}</span>
+              </div>
+            </div>
+
+            <ul class="facts" data-testid="import-facts">
+              <li class="tabular">{{ range() }}</li>
+              <li>{{ texts.sends(plan.summary.sends) }} · {{ texts.flashes(plan.summary.flashes) }}</li>
+              <li>{{ texts.timeZone(timeZone) }}</li>
+              @if (plan.doubleTaps > 0) {
+                <li>{{ texts.doubleTaps(plan.doubleTaps) }}</li>
+              }
+              <li>{{ texts.again }}</li>
+            </ul>
+
+            @if (leftOut().length > 0) {
+              <div class="left-out">
+                <p>{{ texts.skipped(leftOut().length) }}</p>
+                <ul>
+                  @for (problem of leftOut(); track $index) {
+                    <li>{{ problem }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </section>
+
+          <ion-button
+            expand="block"
+            (click)="confirm()"
+            [disabled]="step() === 'importing'"
+            data-testid="import-confirm"
+          >
+            @if (step() === 'importing') {
+              <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+              {{ texts.importing }}
+            } @else {
+              {{ texts.importButton }}
+            }
+          </ion-button>
+          <ion-button expand="block" fill="clear" (click)="file.click()" [disabled]="step() === 'importing'">{{
+            texts.chooseAnother
+          }}</ion-button>
+        }
+      }
+    }
+
+    @for (message of errors(); track message) {
+      <ion-text color="danger">
+        <p class="error" role="alert" data-testid="import-error">
+          {{ step() === 'choose' ? texts.notALogbook : texts.failed }} {{ message }}
+        </p>
+      </ion-text>
+    }
+  </div>
+</ion-content>

@@ -9,6 +9,7 @@ import {
   checkAscentRules,
   familyOf,
   heatmapTotals,
+  planKilterImport,
   parseGrade,
   settingFor,
   summariseAscents,
@@ -18,9 +19,12 @@ import {
   type CreateAscentInput,
   type CreateLocationInput,
   type CreateSessionInput,
+  type Discipline,
   type GradeFamily,
   type HeatmapDto,
   type HeatmapRangeInput,
+  type KilterImportInput,
+  type KilterImportResult,
   type LocationDto,
   type SessionDto,
   type SessionListItemDto,
@@ -37,11 +41,14 @@ import {
   type Lean,
 } from './mappers.js';
 import { Ascent } from './schemas/ascent.schema.js';
-import { Climb, nameKey } from './schemas/climb.schema.js';
+import { Climb, climbKey, nameKey } from './schemas/climb.schema.js';
 import { Location } from './schemas/location.schema.js';
 import { Session } from './schemas/session.schema.js';
 
 const SEARCH_LIMIT = 50;
+
+/** The shared location every Kilter Board import goes to. */
+const KILTER_BOARD = 'Kilter Board';
 
 @Injectable()
 export class LogbookService {
@@ -207,7 +214,13 @@ export class LogbookService {
     if (!session) throw new NotFoundException();
 
     const climb = input.newClimb
-      ? await this.findOrCreateClimb(userId, session.locationId, input.newClimb)
+      ? await this.findOrCreateClimb(userId, session.locationId, {
+          ...input.newClimb,
+          grade: gradeFields(
+            input.newClimb.grade,
+            familyOf(input.newClimb.discipline),
+          ),
+        })
       : await this.existingClimbAt(session.locationId, input.climbId!);
 
     let suggestedGrade;
@@ -293,10 +306,105 @@ export class LogbookService {
    * A climb is identified by location + discipline + name (case and spaces
    * ignored). If it exists, it is reused and keeps its original grade.
    */
+  // Imports
+
+  /**
+   * A Kilter Board logbook: one session per day at the shared "Kilter Board"
+   * location, ascents with their import key so a second import adds only new
+   * entries. The plan is made here again from the entries, not trusted from
+   * the app.
+   */
+  async importKilter(
+    userId: string,
+    input: KilterImportInput,
+  ): Promise<KilterImportResult> {
+    const plan = planKilterImport(input.entries);
+    const keys = plan.days.flatMap((day) =>
+      day.ascents.map((a) => a.importKey),
+    );
+    const imported = new Set(
+      (
+        await this.ascents
+          .find({ userId, importKey: { $in: keys } }, { importKey: 1 })
+          .lean<{ importKey: string }[]>()
+      ).map((ascent) => ascent.importKey),
+    );
+    const board = await this.locations
+      .findOneAndUpdate(
+        { name: KILTER_BOARD, type: 'board' },
+        {
+          $setOnInsert: {
+            name: KILTER_BOARD,
+            type: 'board',
+            createdBy: userId,
+          },
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean<Lean<Location>>();
+
+    let added = 0;
+    let alreadyImported = 0;
+    let days = 0;
+    for (const day of plan.days) {
+      const fresh = day.ascents.filter((a) => !imported.has(a.importKey));
+      alreadyImported += day.ascents.length - fresh.length;
+      if (fresh.length === 0) continue;
+      days += 1;
+      const session = await this.sessions
+        .findOneAndUpdate(
+          { userId, locationId: board!._id, date: day.date },
+          { $setOnInsert: { timeZone: input.timeZone } },
+          { upsert: true, returnDocument: 'after' },
+        )
+        .lean<Lean<Session>>();
+      for (const planned of fresh) {
+        const climb = await this.findOrCreateClimb(userId, board!._id, {
+          name: planned.climbName,
+          discipline: 'boulder',
+          grade: gradeFields(planned.grade, 'boulder'),
+          angle: planned.angle,
+        });
+        try {
+          await this.ascents.create({
+            userId,
+            sessionId: session!._id,
+            climbId: climb._id,
+            style: planned.style,
+            attempts: planned.attempts,
+            suggestedGrade:
+              planned.suggestedGrade === undefined
+                ? undefined
+                : gradeFields(planned.suggestedGrade, 'boulder'),
+            notes: planned.notes,
+            importKey: planned.importKey,
+          });
+          added += 1;
+        } catch (error) {
+          // The same file imported twice at once: the unique index let one win.
+          if (!isDuplicateKeyError(error)) throw error;
+          alreadyImported += 1;
+        }
+      }
+    }
+    return {
+      added,
+      alreadyImported,
+      doubleTaps: plan.doubleTaps,
+      days,
+      problems: plan.problems,
+    };
+  }
+
   private async findOrCreateClimb(
     userId: string,
     locationId: Types.ObjectId,
-    newClimb: NonNullable<CreateAscentInput['newClimb']>,
+    newClimb: {
+      name: string;
+      discipline: Discipline;
+      grade: ReturnType<typeof gradeFields>;
+      angle?: number;
+    },
   ): Promise<Lean<Climb>> {
     const location = await this.locations
       .findById(locationId)
@@ -305,12 +413,13 @@ export class LogbookService {
     const key = {
       locationId,
       discipline: newClimb.discipline,
-      nameKey: nameKey(newClimb.name),
+      nameKey: climbKey(newClimb.name, newClimb.angle),
     };
-    const grade = gradeFields(newClimb.grade, familyOf(newClimb.discipline));
+    const grade = newClimb.grade;
     const insert = {
       ...key,
       name: newClimb.name,
+      ...(newClimb.angle !== undefined && { angle: newClimb.angle }),
       setting: settingFor(location.type),
       gradeLabel: grade.label,
       gradeSystem: grade.system,

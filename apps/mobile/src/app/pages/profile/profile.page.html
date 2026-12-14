@@ -22,6 +22,21 @@
     <app-grade-scales-card />
 
     <h2 class="ch-section-title">{{ texts.tools }}</h2>
+    <ion-list class="ch-list tools" lines="none">
+      <ion-item button [detail]="true" (click)="importOpen.set(true)" data-testid="open-kilter-import">
+        <ion-icon slot="start" name="grid-outline" aria-hidden="true"></ion-icon>
+        <ion-label>
+          <h2>{{ importTexts.open }}</h2>
+          <p>{{ importTexts.openHint }}</p>
+        </ion-label>
+      </ion-item>
+    </ion-list>
     <app-grade-converter />
   </div>
+
+  <ion-modal [isOpen]="importOpen()" (didDismiss)="onImportClosed()">
+    <ng-template>
+      <app-kilter-import (closed)="importOpen.set(false)" (viewLog)="showLog()" />
+    </ng-template>
+  </ion-modal>
 </ion-content>

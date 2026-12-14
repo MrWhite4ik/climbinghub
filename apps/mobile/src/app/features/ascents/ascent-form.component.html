@@ -20,7 +20,7 @@
         @if (chosenClimb(); as climb) {
           <h2 class="climb-title">
             <span class="grade-badge">{{ grades.climb(climb) }}</span>
-            {{ climb.name }}
+            {{ climbLabel(climb) }}
           </h2>
         }
       } @else {
@@ -101,7 +101,7 @@
                 data-testid="climb-option"
               >
                 <span slot="start" class="grade-badge">{{ grades.climb(climb) }}</span>
-                <ion-label>{{ climb.name }}</ion-label>
+                <ion-label>{{ climbLabel(climb) }}</ion-label>
                 <ion-note slot="end">{{ texts.disciplines[climb.discipline] }}</ion-note>
               </ion-item>
             } @empty {

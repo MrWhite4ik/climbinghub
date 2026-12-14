@@ -16,7 +16,7 @@ export class Climb {
   @Prop({ required: true, trim: true })
   name!: string;
 
-  /** Lowercased name with single spaces: finds "La marie-rose" as "La Marie-Rose". */
+  /** Lowercased name with single spaces (see `climbKey`): finds "La marie-rose" as "La Marie-Rose". */
   @Prop({ required: true })
   nameKey!: string;
 
@@ -25,6 +25,10 @@ export class Climb {
 
   @Prop({ type: String, required: true, enum: ['outdoor', 'indoor'] })
   setting!: Setting;
+
+  /** Wall angle in degrees, for climbs on a training board. */
+  @Prop({ min: 0, max: 90 })
+  angle?: number;
 
   /** Original grade (guidebook or setter), as entered. */
   @Prop({ required: true })
@@ -49,4 +53,13 @@ ClimbSchema.index(
 
 export function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * The identity key of a climb at its location. On a training board the same
+ * problem at another angle is another climb, so the angle is part of the key
+ * ("pebble pusher@40"); the unique index stays as it is.
+ */
+export function climbKey(name: string, angle?: number): string {
+  return angle === undefined ? nameKey(name) : `${nameKey(name)}@${angle}`;
 }

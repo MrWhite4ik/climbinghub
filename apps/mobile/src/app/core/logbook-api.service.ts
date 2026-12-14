@@ -8,6 +8,8 @@ import type {
   CreateSessionInput,
   DateRange,
   HeatmapDto,
+  KilterImportInput,
+  KilterImportResult,
   LocationDto,
   SessionDto,
   SessionListItemDto,
@@ -41,6 +43,11 @@ export class LogbookApi {
   /** Climbing days in a range of local dates (at most 371 days). */
   heatmap(range: DateRange): Promise<HeatmapDto> {
     return firstValueFrom(this.http.get<HeatmapDto>(`${this.base}/heatmap`, { params: { ...range } }));
+  }
+
+  /** Imports a Kilter Board logbook the app has parsed. */
+  importKilter(input: KilterImportInput): Promise<KilterImportResult> {
+    return firstValueFrom(this.http.post<KilterImportResult>(`${this.base}/imports/kilter`, input));
   }
 
   listSessions(): Promise<SessionListItemDto[]> {

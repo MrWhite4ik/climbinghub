@@ -34,6 +34,7 @@ import { errorMessages } from '../../core/api-errors';
 import { ApiStatusComponent } from '../../core/api-status.component';
 import { dateParts, deviceTimeZone, formatMonthYear, formatSessionDate, todayIn } from '../../core/dates';
 import { GradeDisplayService } from '../../core/grade-display.service';
+import { locationIcon } from '../../core/locations';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { HeatmapComponent } from '../../features/heatmap/heatmap.component';
 import { TEXTS } from '../../texts';
@@ -66,6 +67,7 @@ import { TEXTS } from '../../texts';
   ],
 })
 export class LogPage {
+  protected readonly locationIcon = locationIcon;
   private readonly api = inject(LogbookApi);
   protected readonly grades = inject(GradeDisplayService);
   protected readonly texts = TEXTS.log;

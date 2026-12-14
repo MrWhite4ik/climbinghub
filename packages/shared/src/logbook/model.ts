@@ -2,7 +2,8 @@ import type { ConsensusResult } from '../grades/consensus.js';
 import type { GradeFamily, GradeSystem } from '../grades/grades.js';
 import type { SessionSummary } from './summary.js';
 
-export const LOCATION_TYPES = ['crag', 'gym'] as const;
+/** `board`: a training board such as a Kilter Board (climbs there have an angle). */
+export const LOCATION_TYPES = ['crag', 'gym', 'board'] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
 
 export const DISCIPLINES = ['boulder', 'sport', 'trad', 'top-rope'] as const;
@@ -22,9 +23,9 @@ export function isSend(style: AscentStyle): boolean {
   return style !== 'attempt';
 }
 
-/** Gyms are indoor, crags are outdoor. */
+/** Crags are outdoor; gyms and training boards are indoor. */
 export function settingFor(type: LocationType): Setting {
-  return type === 'gym' ? 'indoor' : 'outdoor';
+  return type === 'crag' ? 'outdoor' : 'indoor';
 }
 
 // Shapes the API sends to the app.
@@ -48,6 +49,8 @@ export interface ClimbDto {
   name: string;
   discipline: Discipline;
   setting: Setting;
+  /** Wall angle in degrees, for climbs on a training board. */
+  angle?: number;
   /** The grade it was created with (guidebook or setter). */
   grade: GradeDto;
   /** The grade to show: consensus once enough climbers voted. */
