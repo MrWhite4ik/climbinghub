@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   calendarYear,
   lastTwelveMonths,
@@ -69,6 +69,7 @@ import { TEXTS } from '../../texts';
 export class LogPage {
   protected readonly locationIcon = locationIcon;
   private readonly api = inject(LogbookApi);
+  private readonly router = inject(Router);
   protected readonly grades = inject(GradeDisplayService);
   protected readonly texts = TEXTS.log;
   protected readonly summaryTexts = TEXTS.summary;
@@ -132,6 +133,13 @@ export class LogPage {
     } finally {
       await event?.target.complete();
     }
+  }
+
+  /** A heatmap day: its session if there is one, otherwise the day with all of them. */
+  protected openDay(date: string): void {
+    const onDay = (this.sessions() ?? []).filter((session) => session.date === date);
+    const target = onDay.length === 1 ? ['/tabs/log/sessions', onDay[0]!.id] : ['/tabs/log/days', date];
+    void this.router.navigate(target);
   }
 
   protected onPeriodChange(value: unknown): void {

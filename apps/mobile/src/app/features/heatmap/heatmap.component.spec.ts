@@ -70,7 +70,7 @@ describe('HeatmapComponent', () => {
     fixture.detectChanges();
 
     expect(cell('2026-12-06')?.getAttribute('aria-label')).toBe(
-      'Sunday 6 December 2026: 8 climbs · 7 sends · hardest V9',
+      'Sunday 6 December 2026: 8 climbs · 7 sends · hardest V9. Press Enter to open.',
     );
     expect(cell('2026-12-05')?.getAttribute('aria-label')).toBe('Saturday 5 December 2026: No climbing');
   });
@@ -102,10 +102,10 @@ describe('HeatmapComponent', () => {
     expect(cell('2026-12-13')?.getAttribute('tabindex')).toBe('0');
   });
 
-  it('selects a day with Enter or a click and shows its summary', async () => {
-    await render([day('2026-12-06', 8, 150)]);
-    const selected: string[] = [];
-    fixture.componentInstance.daySelected.subscribe((date) => selected.push(date));
+  it('opens a climbing day with a click or Enter and shows its summary', async () => {
+    await render([day('2026-12-06', 8, 150), day('2026-12-02', 3, 120)]);
+    const opened: string[] = [];
+    fixture.componentInstance.dayOpened.subscribe((date) => opened.push(date));
 
     cell('2026-12-06')!.click();
     fixture.detectChanges();
@@ -114,9 +114,28 @@ describe('HeatmapComponent', () => {
       '8 climbs · 7 sends · hardest 7C',
     );
 
-    cell('2026-12-01')!.focus();
-    cell('2026-12-01')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(selected).toEqual(['2026-12-06', '2026-12-01']);
+    cell('2026-12-02')!.focus();
+    cell('2026-12-02')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(opened).toEqual(['2026-12-06', '2026-12-02']);
+  });
+
+  it('only shows the summary of a day without climbing', async () => {
+    await render([day('2026-12-06', 8, 150)]);
+    const opened: string[] = [];
+    fixture.componentInstance.dayOpened.subscribe((date) => opened.push(date));
+
+    cell('2026-12-01')!.click();
+    fixture.detectChanges();
+
+    expect(opened).toEqual([]);
+    expect(host.querySelector('[data-testid="heatmap-tooltip"]')?.innerHTML).toContain('No climbing');
+  });
+
+  it('tells screen readers which days can be opened', async () => {
+    await render([day('2026-12-06', 8, 150)]);
+
+    expect(cell('2026-12-06')?.getAttribute('aria-label')).toContain('Press Enter to open.');
+    expect(cell('2026-12-05')?.getAttribute('aria-label')).not.toContain('Enter');
   });
 
   it('has a legend from less to more', async () => {

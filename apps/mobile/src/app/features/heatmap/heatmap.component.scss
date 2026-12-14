@@ -125,7 +125,12 @@
   height: var(--cell);
   border-radius: 2px;
   background: var(--level-0);
-  cursor: pointer;
+  cursor: default;
+
+  // Climbing days open on click.
+  &:not(.level-0) {
+    cursor: pointer;
+  }
   // A faint edge keeps empty days visible on any background.
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%);
 

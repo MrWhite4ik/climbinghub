@@ -54,6 +54,11 @@ export class LogbookApi {
     return firstValueFrom(this.http.get<SessionListItemDto[]>(`${this.base}/sessions`));
   }
 
+  /** Every session on one local date, with its climbs. */
+  sessionsOn(date: string): Promise<SessionDto[]> {
+    return firstValueFrom(this.http.get<SessionDto[]>(`${this.base}/days/${date}`));
+  }
+
   getSession(id: string): Promise<SessionDto> {
     return firstValueFrom(this.http.get<SessionDto>(`${this.base}/sessions/${id}`));
   }

@@ -54,8 +54,8 @@ export class HeatmapComponent {
   readonly label = input.required<string>();
   readonly loading = input(false);
 
-  /** A day was chosen with a tap, a click, Enter or Space. */
-  readonly daySelected = output<string>();
+  /** A day with climbing was chosen with a tap, a click, Enter or Space: open it. */
+  readonly dayOpened = output<string>();
 
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
@@ -106,9 +106,10 @@ export class HeatmapComponent {
     ].join(' · ');
   }
 
-  /** What a screen reader says for a day: "Sunday 6 December 2026: 7 climbs · 6 sends · hardest 7C". */
+  /** What a screen reader says for a day: "Sunday 6 December 2026: 7 climbs · 6 sends · hardest 7C. Press Enter to open." */
   protected cellLabel(cell: HeatmapCell): string {
-    return `${formatLongDate(cell.date)}: ${this.summary(cell)}`;
+    const label = `${formatLongDate(cell.date)}: ${this.summary(cell)}`;
+    return cell.day ? `${label}. ${this.texts.openHint}` : label;
   }
 
   protected showTooltip(cell: HeatmapCell, target: EventTarget | null): void {
@@ -135,7 +136,7 @@ export class HeatmapComponent {
     this.focusDate.set(cell.date);
     this.selectedDate.set(cell.date);
     this.showTooltip(cell, target);
-    this.daySelected.emit(cell.date);
+    if (cell.day) this.dayOpened.emit(cell.date);
   }
 
   protected onFocus(cell: HeatmapCell, target: EventTarget | null): void {

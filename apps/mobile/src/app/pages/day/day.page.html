@@ -1,0 +1,64 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/log"></ion-back-button></ion-buttons>
+    <ion-title>{{ formatSessionDate(date()) }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="ch-page">
+    @for (message of errors(); track message) {
+    <ion-text color="danger"><p role="alert">{{ texts.loadFailed }} {{ message }}</p></ion-text>
+    } @if (sessions(); as sessions) {
+    <header class="hero">
+      <h1 class="title" data-testid="day-title">{{ formatLongDate(date()) }}</h1>
+    </header>
+
+    @if (total(); as total) {
+    <p class="visually-hidden" data-testid="day-summary">
+      {{ summaryTexts.climbs(total.ascentCount) }} · {{ summaryTexts.sends(total.sendCount) }} @if (hardest()) { · {{
+      summaryTexts.hardest }} {{ hardest() }} }
+    </p>
+    <div class="ch-stats" aria-hidden="true">
+      <div class="ch-stat">
+        <span class="value tabular">{{ total.ascentCount }}</span>
+        <span class="label">{{ sessionTexts.statClimbs }}</span>
+      </div>
+      <div class="ch-stat">
+        <span class="value tabular">{{ total.sendCount }}</span>
+        <span class="label">{{ sessionTexts.statSends }}</span>
+      </div>
+      <div class="ch-stat">
+        <span class="value tabular">{{ hardest() || '–' }}</span>
+        <span class="label">{{ sessionTexts.statHardest }}</span>
+      </div>
+    </div>
+    } @if (sessions.length > 0) {
+    <h2 class="ch-section-title">
+      <span>{{ texts.sessionsTitle }}</span>
+      <span class="tabular">{{ summaryTexts.sessions(sessions.length) }}</span>
+    </h2>
+    <ion-list class="ch-list" lines="inset">
+      @for (session of sessions; track session.id) {
+      <ion-item button [detail]="true" [routerLink]="['/tabs/log/sessions', session.id]" data-testid="day-session">
+        <ion-icon slot="start" [name]="locationIcon(session.location.type)" aria-hidden="true"></ion-icon>
+        <ion-label>
+          <h2>{{ session.location.name }}</h2>
+          <p class="tabular">
+            {{ summaryLine(session) }} @if (session.durationMinutes) { · {{ formatDuration(session.durationMinutes) }} }
+          </p>
+        </ion-label>
+      </ion-item>
+      }
+    </ion-list>
+    } @else {
+    <div class="ch-card ch-empty" data-testid="day-empty">
+      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ texts.emptyTitle }}</h2>
+      <p>{{ texts.empty }}</p>
+    </div>
+    } } @else if (errors().length === 0) {
+    <div class="loading"><ion-spinner></ion-spinner></div>
+    }
+  </div>
+</ion-content>

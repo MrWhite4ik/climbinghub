@@ -1,0 +1,33 @@
+.hero {
+  margin: var(--ch-space-2) var(--ch-space-1) var(--ch-space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ch-text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+ion-item {
+  ion-icon[slot='start'] {
+    margin-right: var(--ch-space-3);
+    color: var(--ch-text-muted);
+  }
+
+  h2 {
+    font-size: var(--ch-text-md);
+    font-weight: 600;
+  }
+
+  p {
+    font-size: var(--ch-text-sm);
+  }
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--ch-space-8);
+}
