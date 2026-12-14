@@ -1,9 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
-import type {
-  AscentDto,
-  LocationDto,
-  SessionDto,
-  SessionListItemDto,
+import {
+  parseGrade,
+  type AscentDto,
+  type HeatmapDto,
+  type LocationDto,
+  type SessionDto,
+  type SessionListItemDto,
 } from '@climbinghub/shared';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
@@ -492,6 +494,143 @@ describe('Logbook API (e2e)', () => {
       expect(day[0]?.ascents).toHaveLength(1);
 
       await api().get('/api/days/2026-13-01').expect(400);
+    });
+  });
+
+  describe('heatmap', () => {
+    const difficulty = (grade: string, family: 'boulder' | 'route') => {
+      const parsed = parseGrade(grade, family);
+      if (!parsed.ok) throw new Error(`Bad test grade ${grade}`);
+      return parsed.grade.difficulty;
+    };
+
+    it('returns one entry per climbing day with totals', async () => {
+      const crag = await createLocation('Bas Cuvier');
+      const gym = await createLocation('City Boulder Gym', 'gym');
+      const morning = await createSession(crag.id, '2026-12-06');
+      const evening = await createSession(gym.id, '2026-12-06');
+      const later = await createSession(gym.id, '2026-12-10');
+      await createSession(crag.id, '2026-12-08'); // no climbs: not a climbing day
+      await addAscent(morning.id, {
+        newClimb: { name: 'A', discipline: 'boulder', grade: '7A' },
+        style: 'flash',
+      });
+      await addAscent(evening.id, {
+        newClimb: { name: 'B', discipline: 'boulder', grade: '7C' },
+        style: 'redpoint',
+        attempts: 4,
+      });
+      await addAscent(evening.id, {
+        newClimb: { name: 'C', discipline: 'sport', grade: '7a' },
+        style: 'attempt',
+      });
+      await addAscent(later.id, {
+        newClimb: { name: 'D', discipline: 'sport', grade: '6b' },
+        style: 'onsight',
+      });
+
+      const heatmap = (
+        await api()
+          .get('/api/heatmap?from=2026-12-01&to=2026-12-31')
+          .expect(200)
+      ).body as HeatmapDto;
+      expect(heatmap).toEqual({
+        from: '2026-12-01',
+        to: '2026-12-31',
+        days: [
+          {
+            date: '2026-12-06',
+            sessionCount: 2,
+            ascentCount: 3,
+            sendCount: 2,
+            hardestSend: { boulder: difficulty('7C', 'boulder') },
+          },
+          {
+            date: '2026-12-10',
+            sessionCount: 1,
+            ascentCount: 1,
+            sendCount: 1,
+            hardestSend: { route: difficulty('6b', 'route') },
+          },
+        ],
+        totals: {
+          climbingDays: 2,
+          ascentCount: 4,
+          sendCount: 3,
+          busiestDay: 3,
+        },
+      });
+    });
+
+    it('only covers the asked dates, both included', async () => {
+      const crag = await createLocation();
+      for (const date of [
+        '2026-11-30',
+        '2026-12-01',
+        '2026-12-07',
+        '2026-12-08',
+      ]) {
+        const session = await createSession(crag.id, date);
+        await addAscent(session.id, {
+          newClimb: { name: `On ${date}`, discipline: 'boulder', grade: '6A' },
+          style: 'flash',
+        });
+      }
+
+      const heatmap = (
+        await api()
+          .get('/api/heatmap?from=2026-12-01&to=2026-12-07')
+          .expect(200)
+      ).body as HeatmapDto;
+      expect(heatmap.days.map((day) => day.date)).toEqual([
+        '2026-12-01',
+        '2026-12-07',
+      ]);
+    });
+
+    it('is empty without climbing days', async () => {
+      const heatmap = (
+        await api()
+          .get('/api/heatmap?from=2026-01-01&to=2026-12-31')
+          .expect(200)
+      ).body as HeatmapDto;
+      expect(heatmap.days).toEqual([]);
+      expect(heatmap.totals).toEqual({
+        climbingDays: 0,
+        ascentCount: 0,
+        sendCount: 0,
+        busiestDay: 0,
+      });
+    });
+
+    it('needs a range of real dates of at most 371 days', async () => {
+      await api().get('/api/heatmap').expect(400);
+      await api().get('/api/heatmap?from=2026-01-01').expect(400);
+      await api().get('/api/heatmap?from=2026-02-30&to=2026-12-31').expect(400);
+      await api().get('/api/heatmap?from=2026-12-31&to=2026-01-01').expect(400);
+      const tooLong = await api()
+        .get('/api/heatmap?from=2026-01-01&to=2027-01-07')
+        .expect(400);
+      expect(tooLong.body.message).toEqual([
+        'to: A heatmap covers at most 371 days.',
+      ]);
+      await api().get('/api/heatmap?from=2026-01-01&to=2027-01-06').expect(200);
+    });
+
+    it('never shows another climber’s days', async () => {
+      const crag = await createLocation();
+      const session = await createSession(crag.id, '2026-12-06');
+      await addAscent(session.id, {
+        newClimb: { name: 'Mine', discipline: 'boulder', grade: '7A' },
+        style: 'flash',
+      });
+
+      const theirs = (
+        await api(other)
+          .get('/api/heatmap?from=2026-12-01&to=2026-12-31')
+          .expect(200)
+      ).body as HeatmapDto;
+      expect(theirs.days).toEqual([]);
     });
   });
 

@@ -55,6 +55,16 @@
 - **Form rules come from `packages/shared`** (2026-12-10). The climb form
   checks the same `checkAscentRules` and grade validation as the API, so
   problems show before saving.
+- **Heatmap data** (2026-12-14). `GET /api/heatmap?from=&to=` returns
+  only days with at least one climb (all sessions of a local date merged)
+  plus totals; the app fills in the empty days. The app sends the range,
+  worked out from the user's local date, so the server never guesses
+  "today". At most 371 days (53 weeks). Logic in `packages/shared/src/heatmap`.
+- **Heatmap intensity is relative** (2026-12-14). Levels 0–4: 0 = no
+  climbs, then four equal steps up to the busiest day in the range shown
+  (`intensityLevel`). Any climbing day is at least level 1. Chosen over
+  fixed steps so a climber with few, hard climbs a day still gets a full
+  scale.
 - **Settings are stored per user on the server** (2026-12-14). Grade
   scales (Font or V, French or YDS) live in a `user_settings` document per
   `userId`, read and changed through `GET`/`PATCH /api/me/settings`, so they

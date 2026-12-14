@@ -22,7 +22,7 @@
 - [x] Edit sessions and ascents (PATCH)
 
 ## Phase 3: Heatmap
-- [ ] Per-day aggregation (shared logic + API endpoint)
+- [x] Per-day aggregation (shared logic + API endpoint)
 - [ ] Heatmap component: year selector, legend, tooltips
 - [ ] Click a day → session detail
 - [ ] Keyboard and screen-reader support

@@ -5,8 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
+  aggregateDays,
   checkAscentRules,
   familyOf,
+  heatmapTotals,
   parseGrade,
   settingFor,
   summariseAscents,
@@ -17,6 +19,8 @@ import {
   type CreateLocationInput,
   type CreateSessionInput,
   type GradeFamily,
+  type HeatmapDto,
+  type HeatmapRangeInput,
   type LocationDto,
   type SessionDto,
   type SessionListItemDto,
@@ -129,6 +133,15 @@ export class LogbookService {
       .sort({ createdAt: 1 })
       .lean<Lean<Session>[]>();
     return this.toSessionDtos(sessions);
+  }
+
+  /** Climbing days between two local dates (both included), for the heatmap. */
+  async heatmap(userId: string, range: HeatmapRangeInput): Promise<HeatmapDto> {
+    const sessions = await this.sessions
+      .find({ userId, date: { $gte: range.from, $lte: range.to } })
+      .lean<Lean<Session>[]>();
+    const days = aggregateDays(await this.toSessionDtos(sessions));
+    return { ...range, days, totals: heatmapTotals(days) };
   }
 
   async getSession(userId: string, id: Types.ObjectId): Promise<SessionDto> {
