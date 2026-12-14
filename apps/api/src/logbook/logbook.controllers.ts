@@ -13,6 +13,7 @@ import {
   createAscentSchema,
   createLocationSchema,
   createSessionSchema,
+  heatmapRangeSchema,
   localDateSchema,
   sessionRangeSchema,
   updateAscentSchema,
@@ -22,6 +23,8 @@ import {
   type CreateAscentInput,
   type CreateLocationInput,
   type CreateSessionInput,
+  type HeatmapDto,
+  type HeatmapRangeInput,
   type LocationDto,
   type SessionDto,
   type SessionListItemDto,
@@ -155,5 +158,19 @@ export class DaysController {
     @Param('date', { schema: localDateSchema }) date: string,
   ): Promise<SessionDto[]> {
     return this.logbook.sessionsOn(userId, date);
+  }
+}
+
+@Controller('heatmap')
+export class HeatmapController {
+  constructor(private readonly logbook: LogbookService) {}
+
+  /** Climbing days in a range of local dates; the app works out the range. */
+  @Get()
+  days(
+    @CurrentUserId() userId: string,
+    @Query({ schema: heatmapRangeSchema }) range: HeatmapRangeInput,
+  ): Promise<HeatmapDto> {
+    return this.logbook.heatmap(userId, range);
   }
 }

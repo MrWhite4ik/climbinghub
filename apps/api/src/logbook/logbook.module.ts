@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {
   AscentsController,
   DaysController,
+  HeatmapController,
   LocationsController,
   SessionsController,
 } from './logbook.controllers.js';
@@ -26,6 +27,7 @@ import { Session, SessionSchema } from './schemas/session.schema.js';
     SessionsController,
     AscentsController,
     DaysController,
+    HeatmapController,
   ],
   providers: [LogbookService],
 })
