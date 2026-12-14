@@ -80,6 +80,20 @@ afterwards.
 Options: AWS Cognito, Firebase Auth, own JWT auth in NestJS. Apple sign-in is
 required on iOS if other social logins are offered.
 
+### Board logbook import (blocks the board import, see `SPEC.md` §6)
+No board app has a public API (checked 2026-12-14). Options:
+- File import (CSV from BoardLib or a future official export): leading
+  option. No stored passwords, works offline, fits the planned CSV import.
+- Unofficial sync APIs (as BoardLib and Boardsesh use): rejected for the
+  public app. We'd have to store other apps' passwords, the APIs are
+  undocumented, and they may break the board makers' terms.
+- Official API or partnership: ask Aurora (Kilter, Tension) and Moon
+  Climbing once there are real users.
+Still to check: does BoardLib still work with the current apps, and what
+are its exact CSV columns (date format, timezone, angle, grade, attempts)?
+Data model to decide: board details (board, layout, angle) on `Location`
+or on `Climb`; an external id (source + id) on `Ascent` for de-duplication.
+
 ### API hosting (blocks phase 9)
 Options: ECS Fargate, App Runner, Lambda; MongoDB Atlas vs. DocumentDB.
 

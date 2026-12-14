@@ -69,3 +69,7 @@ Friends and feed, shared crag database, topo drawings, gym integrations.
 
 - [ ] Heatmap day types: rest, stabilisation/stretching and recovery days in
   their own colours next to green climbing days (see `SPEC.md` §1)
+- [ ] Board climbing import: Kilter / Tension / MoonBoard logbooks from a
+  file, no duplicates on re-import; needs the CSV/JSON import from phase 8
+  (see `SPEC.md` §6)
+- [ ] Board live sync, only via an official API or partnership
