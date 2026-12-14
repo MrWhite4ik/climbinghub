@@ -1,18 +1,18 @@
 import { Injectable, signal } from '@angular/core';
 import {
+  DEFAULT_SETTINGS,
   familyOf,
   formatDifficulty,
   type ClimbDto,
   type Discipline,
-  type GradeFamily,
-  type GradeSystem,
+  type GradeScales,
   type SessionSummary,
 } from '@climbinghub/shared';
 
-/** Shows grades in the user's chosen scales. The setting screen comes later. */
+/** Shows grades in the user's chosen scales (set on the profile, see `UserSettingsService`). */
 @Injectable({ providedIn: 'root' })
 export class GradeDisplayService {
-  readonly scales = signal<Record<GradeFamily, GradeSystem>>({ boulder: 'font', route: 'french' });
+  readonly scales = signal<GradeScales>(DEFAULT_SETTINGS.gradeScales);
 
   /** A difficulty number as a grade label, for a discipline. */
   label(difficulty: number, discipline: Discipline): string {

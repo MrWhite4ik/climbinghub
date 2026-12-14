@@ -98,6 +98,12 @@ export const TEXTS = {
     title: 'Profile',
     placeholder: 'Your grade pyramid and climbing statistics will appear here.',
   },
+  gradeScales: {
+    title: 'Grade scales',
+    hint: 'Every grade in the app is shown in these scales. Grades keep the scale you logged them in.',
+    families: { boulder: 'Boulders', route: 'Routes' },
+    scales: { font: 'Font', v: 'V-scale', french: 'French', yds: 'YDS' },
+  },
   gradeConverter: {
     title: 'Grade converter',
     families: { boulder: 'Boulder', route: 'Route' },

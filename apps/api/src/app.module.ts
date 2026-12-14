@@ -10,6 +10,7 @@ import { DevUserMiddleware } from './common/current-user.js';
 import { loadConfig, type AppConfig } from './config.js';
 import { HealthController } from './health/health.controller.js';
 import { LogbookModule } from './logbook/logbook.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Global()
 @Module({
@@ -27,6 +28,7 @@ class ConfigModule {}
       useFactory: () => ({ uri: loadConfig().mongodbUri }),
     }),
     LogbookModule,
+    SettingsModule,
   ],
   controllers: [HealthController],
 })

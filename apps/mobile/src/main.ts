@@ -1,4 +1,5 @@
 import { provideHttpClient, withFetch } from '@angular/common/http';
+import { inject, provideAppInitializer } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   RouteReuseStrategy,
@@ -11,6 +12,7 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
+import { UserSettingsService } from './app/core/user-settings.service';
 
 bootstrapApplication(AppComponent, {
   providers: [
@@ -18,5 +20,9 @@ bootstrapApplication(AppComponent, {
     provideIonicAngular(),
     provideHttpClient(withFetch()),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
+    // Load the user's settings in the background: start-up never waits for the API.
+    provideAppInitializer(() => {
+      void inject(UserSettingsService).load();
+    }),
   ],
 });

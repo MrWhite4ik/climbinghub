@@ -32,7 +32,8 @@ test('converts grades typed into the grade converter', async ({ page }) => {
   await page.route('**/api/health', (route) => route.abort());
   await page.goto('/tabs/profile');
 
-  const input = page.getByTestId('grade-input').locator('input');
+  // Ionic's scroll assist briefly adds a disabled copy of a focused input low on the page.
+  const input = page.getByTestId('grade-input').locator('input:not(.cloned-input)');
   await input.fill('7c+');
   await expect(page.getByTestId('conversion-v')).toContainText('V10');
   await expect(page.getByTestId('conversion-font')).toContainText('7C+');

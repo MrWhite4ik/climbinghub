@@ -17,7 +17,7 @@
 - [x] Climbs (shared) and ascents (personal): API + database
 - [x] Sessions: API + database (list, day view, delete)
 - [x] Log-a-session flow and session detail screen
-- [ ] Display scale setting (Font or V, French or YDS)
+- [x] Display scale setting (Font or V, French or YDS)
 - [x] Temporary single dev user (real auth in phase 6)
 - [x] Edit sessions and ascents (PATCH)
 
