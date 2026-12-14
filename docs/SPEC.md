@@ -142,6 +142,50 @@ day. Splitting the two is what makes consensus grades possible (3.1).
   attempts, style, grade suggestions, location. New badges must not need new
   fields unless the spec is updated.
 
+## 6. Board climbing integrations (idea, not scheduled)
+
+Training boards such as Kilter, Tension and MoonBoard have their own apps
+where climbers log flashes and sends. Those sends should also show up in
+ClimbingHub: on the heatmap, in the grade pyramid, in the top 6 and for
+badges. Then the logbook shows all of someone's climbing, not just part of it.
+
+### How the data gets in
+
+- No board app offers a public API with account linking (checked
+  2026-12-14), so there is no live sync for now.
+- **First step: file import.** The user exports their board logbook (for
+  example with the open-source BoardLib tool, which writes CSV) and uploads
+  the file. It reuses the CSV/JSON import from section 5.
+- Re-importing the same file must not create duplicates: each imported
+  ascent keeps its source and the board app's own id.
+- **Never** ask for or store a user's password for another app. Unofficial
+  APIs are fragile and may break the other app's terms.
+- **Later:** a live sync, but only through an official API or partnership
+  (to be requested from the board makers once there are real users).
+
+### What a board climb looks like
+
+- Location: a board belongs to a gym or a home wall, like any other indoor
+  location. No GPS pin is needed.
+- Board details: board (Kilter, Tension, MoonBoard, ...), layout or hold
+  set (e.g. MoonBoard 2016 / 2019 / 2024), angle in degrees.
+- Climb: problem name and setter from the board app; the grade as the
+  board app gives it (stored as entered, like every grade).
+- The same problem at another angle is a different climb on Kilter-style
+  boards (its grade changes with the angle).
+- Ascent: date, style (flash or send; board apps don't log onsights),
+  attempts, the user's grade vote and rating when the export has them.
+
+### Open questions
+
+- Which boards first, and do you climb them in their own app today?
+- Import into a fixed "board session" per day, or merge into an existing
+  session on the same day?
+- Board climbs count toward top 6 and badges by default, or separate
+  (filter or toggle)?
+- Timezone of the exported dates (needed so the heatmap never shifts days).
+- Do board grades join consensus grading, or stay as the board app's grade?
+
 ## Data model (first draft)
 
 - `User`: id, name, avatar (storage keys), preferred grade systems, units,
