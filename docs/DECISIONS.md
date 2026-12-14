@@ -65,6 +65,15 @@
   (`intensityLevel`). Any climbing day is at least level 1. Chosen over
   fixed steps so a climber with few, hard climbs a day still gets a full
   scale.
+- **Heatmap look and behaviour** (2026-12-14). Weeks run Monday to Sunday.
+  Periods: the last 12 months (default) or a calendar year back to the
+  first session. Days after today can't be chosen. Greens are an ordinal
+  one-hue scale checked with a palette validator, with separate steps for
+  dark mode (light `#66bd78 #389a51 #1d7538 #0d4f24`, dark `#14652f
+  #22924a #45c06c #8aeaa5`, no climbing `#ebedf0` / `#24282d`). It is an
+  ARIA grid (seven weekday rows) with a roving tabindex: arrow keys move
+  by day and week, Home/End jump to the ends, Enter/Space select, and
+  every day has a spoken label, so colour is never the only cue.
 - **Settings are stored per user on the server** (2026-12-14). Grade
   scales (Font or V, French or YDS) live in a `user_settings` document per
   `userId`, read and changed through `GET`/`PATCH /api/me/settings`, so they

@@ -18,9 +18,46 @@
   <div class="page">
     <app-api-status />
 
-    <ion-text color="medium">
-      <p>{{ texts.heatmapPlaceholder }}</p>
-    </ion-text>
+    <section class="activity" aria-labelledby="activity-headline">
+      <div class="activity-header">
+        <div class="activity-title">
+          <h2 id="activity-headline" class="headline" data-testid="heatmap-headline">
+            <strong>{{ heatmapTexts.headline(heatmap()?.totals?.climbingDays ?? 0) }}</strong>
+            {{ periodText() }}
+          </h2>
+          @if (heatmap(); as heatmap) {
+          <p class="subline" data-testid="heatmap-totals">
+            {{ summaryTexts.climbs(heatmap.totals.ascentCount) }} · {{ summaryTexts.sends(heatmap.totals.sendCount) }}
+          </p>
+          }
+        </div>
+        <ion-select
+          class="period"
+          interface="popover"
+          [value]="period()"
+          [attr.aria-label]="heatmapTexts.period"
+          (ionChange)="onPeriodChange($event.detail.value)"
+          data-testid="heatmap-period"
+        >
+          <ion-select-option value="last12">{{ heatmapTexts.lastTwelveMonths }}</ion-select-option>
+          @for (year of years(); track year) {
+          <ion-select-option [value]="year">{{ year }}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+
+      <app-heatmap
+        [range]="range()"
+        [days]="heatmap()?.days ?? []"
+        [today]="today()"
+        [label]="heatmapTexts.gridLabel(periodText())"
+        [loading]="heatmapLoading()"
+      />
+
+      @for (message of heatmapErrors(); track message) {
+      <ion-text color="danger"><p role="alert">{{ heatmapTexts.loadFailed }} {{ message }}</p></ion-text>
+      }
+    </section>
 
     @for (message of errors(); track message) {
     <ion-text color="danger"><p role="alert">{{ texts.loadFailed }} {{ message }}</p></ion-text>

@@ -1,5 +1,6 @@
 .page {
-  max-width: 720px;
+  // Wide enough for a whole year of the heatmap on a desktop screen.
+  max-width: 960px;
   padding: 16px 16px 96px;
 }
 
@@ -7,4 +8,46 @@
   display: flex;
   justify-content: center;
   padding: 32px;
+}
+
+.activity {
+  margin: 8px 0 24px;
+}
+
+.activity-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.headline {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.subline {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.period {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 32px;
+  font-size: 0.875rem;
 }

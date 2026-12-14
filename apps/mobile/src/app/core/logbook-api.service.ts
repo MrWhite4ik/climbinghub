@@ -6,6 +6,8 @@ import type {
   CreateAscentInput,
   CreateLocationInput,
   CreateSessionInput,
+  DateRange,
+  HeatmapDto,
   LocationDto,
   SessionDto,
   SessionListItemDto,
@@ -34,6 +36,11 @@ export class LogbookApi {
     return firstValueFrom(
       this.http.get<ClimbDto[]>(`${this.base}/locations/${locationId}/climbs`, { params: search(query) }),
     );
+  }
+
+  /** Climbing days in a range of local dates (at most 371 days). */
+  heatmap(range: DateRange): Promise<HeatmapDto> {
+    return firstValueFrom(this.http.get<HeatmapDto>(`${this.base}/heatmap`, { params: { ...range } }));
   }
 
   listSessions(): Promise<SessionListItemDto[]> {

@@ -1,4 +1,4 @@
-import { formatDuration, formatSessionDate, todayIn } from './dates';
+import { formatDuration, formatLongDate, formatSessionDate, formatShortMonth, shortWeekdays, todayIn } from './dates';
 
 describe('todayIn', () => {
   it('gives the local calendar date in a time zone', () => {
@@ -23,5 +23,19 @@ describe('formatDuration', () => {
     [240, '4 h'],
   ])('%i minutes is %s', (minutes, text) => {
     expect(formatDuration(minutes)).toBe(text);
+  });
+});
+
+describe('formatLongDate', () => {
+  it('spells out the date for screen readers', () => {
+    expect(formatLongDate('2026-12-06')).toBe('Sunday 6 December 2026');
+  });
+});
+
+describe('formatShortMonth and shortWeekdays', () => {
+  it('gives short names, weeks starting on Monday', () => {
+    expect(formatShortMonth(1)).toBe('Jan');
+    expect(formatShortMonth(12)).toBe('Dec');
+    expect(shortWeekdays()).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   });
 });

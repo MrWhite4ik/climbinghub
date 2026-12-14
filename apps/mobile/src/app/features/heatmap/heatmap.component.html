@@ -1,0 +1,63 @@
+<div class="frame" #frame>
+  <div class="scroller" #scroller (mouseleave)="hideTooltip()" (scroll)="hideTooltip()">
+    <div class="canvas" [style.--weeks]="grid().weeks.length">
+      <div class="months" aria-hidden="true">
+        @for (month of monthLabels(); track month.year * 100 + month.month) {
+          <span class="month" [style.grid-column]="month.week + 1">{{ month.name }}</span>
+        }
+      </div>
+
+      <div class="grid" role="grid" [attr.aria-label]="label()" [attr.aria-busy]="loading()" data-testid="heatmap">
+        @for (row of rows(); track $index; let weekday = $index) {
+          <div class="row" role="row">
+            <span class="weekday" role="rowheader" [class.shown]="weekday % 2 === 0">{{ weekdays[weekday] }}</span>
+            @for (cell of row; track cell.date) {
+              @if (isSelectable(cell)) {
+                <span
+                  class="cell"
+                  role="gridcell"
+                  [class]="'cell level-' + cell.level"
+                  [class.selected]="cell.date === selectedDate()"
+                  [attr.tabindex]="cell.date === activeDate() ? 0 : -1"
+                  [attr.aria-label]="cellLabel(cell)"
+                  [attr.aria-selected]="cell.date === selectedDate()"
+                  [attr.data-date]="cell.date"
+                  [attr.data-level]="cell.level"
+                  (mouseenter)="showTooltip(cell, $event.target)"
+                  (focus)="onFocus(cell, $event.target)"
+                  (blur)="hideTooltip()"
+                  (click)="select(cell, $event.target)"
+                  (keydown)="onKeydown($event)"
+                ></span>
+              } @else {
+                <span class="cell outside" role="gridcell" aria-hidden="true"></span>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (tooltip(); as tip) {
+    <div
+      class="tooltip"
+      [class]="'tooltip align-' + tip.align"
+      [style.left.px]="tip.x"
+      [style.top.px]="tip.y"
+      aria-hidden="true"
+      data-testid="heatmap-tooltip"
+    >
+      <strong>{{ tip.summary }}</strong>
+      <span>{{ tip.date }}</span>
+    </div>
+  }
+</div>
+
+<div class="legend" role="img" [attr.aria-label]="texts.legendLabel">
+  <span>{{ texts.less }}</span>
+  @for (level of [0, 1, 2, 3, 4]; track level) {
+    <span class="cell" [class]="'cell level-' + level"></span>
+  }
+  <span>{{ texts.more }}</span>
+</div>

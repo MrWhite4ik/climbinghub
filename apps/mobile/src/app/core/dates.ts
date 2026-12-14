@@ -30,3 +30,30 @@ export function formatDuration(minutes: number): string {
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/** "Saturday 6 December 2026", for screen readers. */
+export function formatLongDate(date: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
+}
+
+/** Short month name for a month number (1 = January): "Jan". */
+export function formatShortMonth(month: number): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short' }).format(
+    new Date(Date.UTC(2000, month - 1, 15)),
+  );
+}
+
+/** Short weekday names, Monday first: ["Mon", …, "Sun"]. */
+export function shortWeekdays(): string[] {
+  const format = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
+  // 3 January 2000 was a Monday.
+  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2000, 0, 3 + i))));
+}
