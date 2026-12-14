@@ -153,6 +153,9 @@ badges. Then the logbook shows all of someone's climbing, not just part of it.
 
 - No board app offers a public API with account linking (checked
   2026-12-14), so there is no live sync for now.
+- Kilter left Aurora Climbing for its own new app in March 2026 and shut
+  down the old server. Only climbs logged in the new app (late March 2026
+  onwards) can be exported; older Kilter logs are lost to us.
 - **First step: file import.** The user exports their board logbook (for
   example with the open-source BoardLib tool, which writes CSV) and uploads
   the file. It reuses the CSV/JSON import from section 5.
@@ -176,14 +179,56 @@ badges. Then the logbook shows all of someone's climbing, not just part of it.
 - Ascent: date, style (flash or send; board apps don't log onsights),
   attempts, the user's grade vote and rating when the export has them.
 
+### 6.1 Kilter import (checked against a real export, 2026-12-14)
+
+Kilter comes first. The file is BoardLib's logbook CSV (`boardlib logbook
+kilter`, version 0.16.0). One row is one log entry. Columns:
+
+`board, angle, climb_name, date, logged_grade, displayed_grade,
+is_benchmark, tries, is_mirror, sessions_count, tries_total, is_repeat,
+is_ascent, comment`
+
+| Column | In ClimbingHub |
+| --- | --- |
+| `date` (`YYYY-MM-DD HH:MM:SS`) | Session day = the date part. All rows of one day form one session. |
+| `angle` + `climb_name` | The climb (board location, discipline boulder, setting indoor). |
+| `displayed_grade` | The climb's original grade (Kilter's grade for it at that angle). |
+| `logged_grade` | The user's suggested grade; may be empty. |
+| `is_ascent` | `True` = send, `False` = attempt. |
+| `tries`, `tries_total`, `sessions_count` | Attempts and the ascent style (rules below). |
+| `comment` | Ascent description. |
+| `is_benchmark`, `is_mirror` | Always empty for the new Kilter app; ignored. |
+
+Rules:
+
+- **Grades** come as Font and V together, e.g. `6B+/V4`. This is not a
+  slash grade between neighbouring grades: split on `/`, store the Font
+  part as entered (scale Font). Kilter's pairs agree with our Font ↔ V
+  table.
+- **Dates** have no timezone: they are the local time of the computer that
+  ran the export. The import uses the user's timezone (the browser's,
+  confirmed on the import screen) and stores it with each session.
+- **Style** comes from the tries, not from `is_repeat` (BoardLib marks a
+  first send as a repeat when earlier attempts were logged):
+  - flash: a send with `tries_total` = 1 and no earlier entry for that
+    climb;
+  - redpoint: the first send after more tries or earlier sessions;
+  - repeat: a send of a climb that was already sent;
+  - attempt: `is_ascent` = `False`.
+- The attempt counts are trusted: climbers log failed tries in the Kilter
+  app, so a 1-try send really is a flash.
+- **Double taps:** two sends of the same climb at the same angle within
+  2 minutes count as one send.
+- **Re-import:** Kilter rows have no id, so an imported entry is matched
+  by source + board + angle + climb name + date and time. Importing the
+  same file again changes nothing.
+
 ### Open questions
 
-- Which boards first, and do you climb them in their own app today?
 - Import into a fixed "board session" per day, or merge into an existing
   session on the same day?
 - Board climbs count toward top 6 and badges by default, or separate
   (filter or toggle)?
-- Timezone of the exported dates (needed so the heatmap never shifts days).
 - Do board grades join consensus grading, or stay as the board app's grade?
 
 ## Data model (first draft)
