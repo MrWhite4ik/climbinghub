@@ -28,6 +28,7 @@ export function toClimbDto(
     name: climb.name,
     discipline: climb.discipline,
     setting: climb.setting,
+    ...(climb.angle !== undefined && { angle: climb.angle }),
     grade: {
       label: climb.gradeLabel,
       system: climb.gradeSystem,

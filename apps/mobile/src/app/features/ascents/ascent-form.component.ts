@@ -36,6 +36,7 @@ import { addOutline, removeOutline, star, starOutline, trashOutline } from 'ioni
 import { catchError, debounceTime, from, of, switchMap } from 'rxjs';
 
 import { GradeDisplayService } from '../../core/grade-display.service';
+import { climbLabel } from '../../core/locations';
 import { LogbookApi, type AscentRequest } from '../../core/logbook-api.service';
 import { TEXTS } from '../../texts';
 
@@ -81,6 +82,7 @@ export type AscentSave =
   templateUrl: 'ascent-form.component.html',
 })
 export class AscentFormComponent implements OnInit {
+  protected readonly climbLabel = climbLabel;
   readonly locationId = input.required<string>();
   /** The ascent to edit; `null` to add a new one. */
   readonly ascent = input<AscentDto | null>(null);

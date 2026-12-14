@@ -94,6 +94,19 @@
   the background at start-up and keeps the defaults if the API is offline.
   The browser test that changes them runs after all others, because every
   browser test shares the one development user.
+- **Board logbooks are imported from files** (2026-12-14). No board app
+  has a public API. Unofficial sync APIs (as BoardLib and Boardsesh use)
+  are rejected for the public app: we'd have to store other apps'
+  passwords, the APIs are undocumented, and they may break the board
+  makers' terms. The climber exports a CSV (BoardLib) and uploads it.
+- **Board data model** (2026-12-14). A training board is a location of
+  type `board` (indoor), shared like crags and gyms ("Kilter Board"). The
+  wall angle is on the climb, because the same problem at another angle
+  is another climb with another grade; it is part of the climb's identity
+  key (`nameKey` "pebble pusher@40", so the unique index is unchanged).
+  Imported ascents carry an `importKey` (source + angle + name + logged
+  time), unique per user, so importing a file again adds only new entries.
+  An import makes one session per day at the board.
 - **Kilter import rules** (2026-12-14), from a real export: Kilter first;
   ascent style comes from the tries (1-try send = flash; tries in the
   Kilter app are trusted), not from BoardLib's `is_repeat`; `6B+/V4`
@@ -124,23 +137,12 @@ afterwards.
 Options: AWS Cognito, Firebase Auth, own JWT auth in NestJS. Apple sign-in is
 required on iOS if other social logins are offered.
 
-### Board logbook import (blocks the board import, see `SPEC.md` §6)
-No board app has a public API (checked 2026-12-14). Options:
-- File import (CSV from BoardLib or a future official export): leading
-  option. No stored passwords, works offline, fits the planned CSV import.
-- Unofficial sync APIs (as BoardLib and Boardsesh use): rejected for the
-  public app. We'd have to store other apps' passwords, the APIs are
-  undocumented, and they may break the board makers' terms.
-- Official API or partnership: ask Kilter (its own company and app since
-  March 2026), Aurora (Tension and other Aurora boards) and Moon Climbing
-  once there are real users.
-Checked 2026-12-14: BoardLib 0.16.0 exports a Kilter logbook from the new
-Kilter app; columns and import rules are in `SPEC.md` §6.1. Not checked
-yet: Tension and MoonBoard exports (BoardLib notes the MoonBoard web API
-is broken for some board versions).
-Data model to decide: board details (board, layout, angle) on `Location`
-or on `Climb`; an import key (source + board + angle + climb name + date
-and time, since Kilter rows have no id) on `Ascent` for de-duplication.
+### Board logbook import: other boards
+Kilter is done (see Settled). Not checked yet: Tension and MoonBoard
+exports (BoardLib notes the MoonBoard web API is broken for some board
+versions). Live sync only through an official API or partnership: ask
+Kilter (its own company and app since March 2026), Aurora (Tension and
+other Aurora boards) and Moon Climbing once there are real users.
 
 ### API hosting (blocks phase 9)
 Options: ECS Fargate, App Runner, Lambda; MongoDB Atlas vs. DocumentDB.

@@ -77,9 +77,14 @@ Read these first:
   someone else's id is a 404, never a 403.
 - After changing `packages/shared`, rebuild it (`npm run build:shared`) or
   run its `dev` script so the app and API see the change.
-- After rebuilding `packages/shared`, restart `npm run dev:mobile`: its dev
-  server keeps the old build cached and the page goes blank with "does not
-  provide an export named …".
+- The app dev server compiles `packages/shared` into the app
+  (`prebundle.exclude` in `apps/mobile/angular.json`), so a rebuilt shared
+  package shows up live. Without that, Vite pre-bundles it into
+  `apps/mobile/.angular/cache`, which survives restarts, and pages go blank
+  with "does not provide an export named …". If that ever happens: stop
+  `npm run dev:mobile`, delete `apps/mobile/.angular/cache`, start again.
+- `npm run db:reset` drops the database with its indexes; restart the API
+  afterwards so Mongoose creates the unique indexes again.
 
 ## Rules
 

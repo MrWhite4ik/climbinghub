@@ -4,6 +4,7 @@ import {
   AscentsController,
   DaysController,
   HeatmapController,
+  ImportsController,
   LocationsController,
   SessionsController,
 } from './logbook.controllers.js';
@@ -28,6 +29,7 @@ import { Session, SessionSchema } from './schemas/session.schema.js';
     AscentsController,
     DaysController,
     HeatmapController,
+    ImportsController,
   ],
   providers: [LogbookService],
 })

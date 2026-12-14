@@ -65,7 +65,7 @@ export const TEXTS = {
     search: 'Search crags and gyms',
     create: (name: string) => `Create “${name}”`,
     change: 'Change',
-    types: { crag: 'Crag', gym: 'Gym' },
+    types: { crag: 'Crag', gym: 'Gym', board: 'Board' },
     none: 'No match yet.',
   },
   ascent: {
@@ -123,6 +123,43 @@ export const TEXTS = {
     stats: 'Grade pyramid, your six hardest sends and badges will appear here.',
     settings: 'Settings',
     tools: 'Tools',
+  },
+  kilterImport: {
+    open: 'Import from Kilter Board',
+    openHint: 'Add your Kilter logbook to your log and heatmap',
+    title: 'Kilter Board import',
+    close: 'Close',
+    intro: 'Choose the logbook you exported with BoardLib (a .csv file). Nothing is saved until you confirm.',
+    choose: 'Choose file',
+    chooseAnother: 'Choose another file',
+    reading: 'Reading the file…',
+    previewTitle: 'Ready to import',
+    statDays: 'Days',
+    statClimbs: 'Climbs',
+    statFlashes: 'Flashes',
+    days: (n: number) => (n === 1 ? '1 climbing day' : `${n} climbing days`),
+    climbs: (n: number) => (n === 1 ? '1 climb' : `${n} climbs`),
+    sends: (n: number) => (n === 1 ? '1 send' : `${n} sends`),
+    flashes: (n: number) => (n === 1 ? '1 flash' : `${n} flashes`),
+    range: (from: string, to: string) => `${from} – ${to}`,
+    timeZone: (zone: string) => `Times are read as ${zone}, this device’s time zone.`,
+    doubleTaps: (n: number) =>
+      n === 1
+        ? '1 send logged twice within 2 minutes counts once.'
+        : `${n} sends logged twice within 2 minutes count once.`,
+    skipped: (n: number) => (n === 1 ? '1 row is left out:' : `${n} rows are left out:`),
+    again: 'Climbs you imported before are recognised and not added twice.',
+    importButton: 'Import',
+    importing: 'Importing…',
+    doneTitle: 'Import complete',
+    added: (n: number, days: number) =>
+      `${n === 1 ? '1 climb' : `${n} climbs`} added on ${days === 1 ? '1 day' : `${days} days`}.`,
+    alreadyImported: (n: number) =>
+      n === 1 ? '1 climb was already in your log.' : `${n} climbs were already in your log.`,
+    nothingNew: 'Everything in this file is already in your log.',
+    viewLog: 'View log',
+    notALogbook: 'This file can’t be imported.',
+    failed: 'The import failed.',
   },
   gradeScales: {
     title: 'Grade scales',

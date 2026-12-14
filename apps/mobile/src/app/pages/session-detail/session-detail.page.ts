@@ -35,6 +35,7 @@ import {
 import { errorMessages } from '../../core/api-errors';
 import { formatDuration, formatLongDate, formatSessionDate } from '../../core/dates';
 import { GradeDisplayService } from '../../core/grade-display.service';
+import { climbLabel, locationIcon } from '../../core/locations';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { AscentFormComponent, type AscentSave } from '../../features/ascents/ascent-form.component';
 import { SessionFormComponent, type SessionFormValue } from '../../features/sessions/session-form.component';
@@ -66,6 +67,8 @@ import { TEXTS } from '../../texts';
   ],
 })
 export class SessionDetailPage {
+  protected readonly locationIcon = locationIcon;
+  protected readonly climbLabel = climbLabel;
   /** From the route `/tabs/log/sessions/:id`. */
   readonly id = input.required<string>();
 

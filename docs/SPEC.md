@@ -223,13 +223,27 @@ Rules:
   by source + board + angle + climb name + date and time. Importing the
   same file again changes nothing.
 
+### 6.2 How the import works (built 2026-12-14)
+
+- Profile → Tools → "Import from Kilter Board": choose the CSV, see a
+  preview (days, climbs, flashes, date range, time zone, rows left out),
+  confirm. Nothing is saved before that.
+- The app parses the file; the API plans the import again from the
+  entries with the same shared rules, so nothing depends on trusting the
+  app.
+- Everything goes to one shared location, "Kilter Board" (type `board`,
+  indoor). Each date becomes **one session there**, separate from other
+  sessions on the same day.
+- Each problem + angle is one climb (shared by everyone who imports it),
+  shown as "Pebble Pusher · 40°".
+
 ### Open questions
 
-- Import into a fixed "board session" per day, or merge into an existing
-  session on the same day?
-- Board climbs count toward top 6 and badges by default, or separate
-  (filter or toggle)?
+- Board climbs count toward top 6 and badges by default for now; a filter
+  or toggle can come with those features.
 - Do board grades join consensus grading, or stay as the board app's grade?
+  (For now Kilter's grade is the climb's original grade and the logged grade
+  is the climber's vote, like any other climb.)
 
 ## Data model (first draft)
 
@@ -237,16 +251,17 @@ Rules:
   privacy defaults, pinned ascent ids (max 6, ordered; empty = automatic)
 - `Achievement`: userId, badgeId, earnedAt (badge definitions live in code,
   in `packages/shared`, not in the database)
-- `Location`: id, parentId, type (area | crag | sector | boulder | wall | gym),
+- `Location`: id, parentId, type (area | crag | sector | boulder | wall | gym | board),
   name, GeoJSON point, accuracy (m), visibility, sensitive flag
 - `Session`: id, userId, date (local), timezone, locationId, duration,
   conditions, notes
-- `Climb` (shared): id, locationId, name, discipline, setting, original
-  grade + grade system + difficulty, createdBy. Consensus is calculated
+- `Climb` (shared): id, locationId, name, discipline, setting, angle
+  (board climbs only), original grade + grade system + difficulty,
+  createdBy. Consensus is calculated
   from its ascents' suggested grades (may be cached on the climb).
 - `Ascent` (personal): id, userId, climbId, sessionId, style, attempts,
   suggested grade + grade system + difficulty (optional, sends only),
-  rating, tags, description
+  rating, tags, description, importKey (imported ascents only)
 - `Photo`: id, ascentId, storage key, thumbnail key, width, height, EXIF GPS
   (kept private), takenAt
 

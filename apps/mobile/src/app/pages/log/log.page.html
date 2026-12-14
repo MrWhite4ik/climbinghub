@@ -82,10 +82,7 @@
           <h2>{{ session.location.name }}</h2>
           <p class="visually-hidden">{{ formatSessionDate(session.date) }}</p>
           <p class="summary tabular">
-            <ion-icon
-              [name]="session.location.type === 'gym' ? 'business-outline' : 'leaf-outline'"
-              aria-hidden="true"
-            ></ion-icon>
+            <ion-icon [name]="locationIcon(session.location.type)" aria-hidden="true"></ion-icon>
             {{ summaryLine(session) }}
           </p>
         </ion-label>

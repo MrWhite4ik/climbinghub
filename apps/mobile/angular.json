@@ -88,6 +88,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "prebundle": {
+              "exclude": ["@climbinghub/shared"]
+            }
+          },
           "configurations": {
             "production": {
               "buildTarget": "app:build:production"

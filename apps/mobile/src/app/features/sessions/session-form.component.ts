@@ -21,6 +21,7 @@ import { addIcons } from 'ionicons';
 import { businessOutline, leafOutline } from 'ionicons/icons';
 
 import { deviceTimeZone, formatDuration, todayIn } from '../../core/dates';
+import { locationIcon } from '../../core/locations';
 import { TEXTS } from '../../texts';
 import { LocationPickerComponent } from '../locations/location-picker.component';
 
@@ -86,7 +87,7 @@ export interface SessionFormValue {
           <ion-label>{{ texts.location }}</ion-label>
           @if (location(); as chosen) {
             <ion-note slot="end" data-testid="session-location">
-              <ion-icon [name]="chosen.type === 'gym' ? 'business-outline' : 'leaf-outline'"></ion-icon>
+              <ion-icon [name]="locationIcon(chosen.type)"></ion-icon>
               {{ chosen.name }}
             </ion-note>
             @if (!locationLocked()) {
@@ -150,6 +151,7 @@ export interface SessionFormValue {
   `,
 })
 export class SessionFormComponent implements OnInit {
+  protected readonly locationIcon = locationIcon;
   readonly initial = input<SessionFormValue | null>(null);
   readonly locationLocked = input(false);
   readonly submitLabel = input<string>(TEXTS.session.save);
