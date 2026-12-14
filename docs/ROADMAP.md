@@ -24,7 +24,7 @@
 ## Phase 3: Heatmap
 - [x] Per-day aggregation (shared logic + API endpoint)
 - [x] Heatmap component: year selector, legend, tooltips
-- [ ] Click a day → session detail
+- [x] Click a day → session detail (several sessions → a day view)
 - [x] Keyboard and screen-reader support
 
 ## Phase 4: Photos

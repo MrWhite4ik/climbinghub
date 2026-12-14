@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { lastTwelveMonths, type HeatmapDto, type SessionListItemDto } from '@climbinghub/shared';
 
 import { environment } from '../../../environments/environment';
@@ -113,6 +113,35 @@ describe('LogPage', () => {
       fixture.detectChanges();
 
       expect(text(host.querySelector('[data-testid="heatmap-headline"]'))).toBe('1 climbing day in 2026');
+    });
+  });
+  describe('opening a heatmap day', () => {
+    async function withSessions(list: SessionListItemDto[]) {
+      const { http, fixture } = await setup();
+      fixture.componentInstance.ionViewWillEnter();
+      http.expectOne(`${environment.apiUrl}/sessions`).flush(list);
+      http.match((r) => r.url === `${environment.apiUrl}/heatmap`);
+      await fixture.whenStable();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const open = (date: string) =>
+        (fixture.componentInstance as unknown as { openDay(d: string): void }).openDay(date);
+      return { navigate, open };
+    }
+
+    it('goes straight to the session when the day has one', async () => {
+      const { navigate, open } = await withSessions([session]);
+
+      open('2026-12-06');
+
+      expect(navigate).toHaveBeenCalledWith(['/tabs/log/sessions', 's1']);
+    });
+
+    it('shows the day when it has several sessions', async () => {
+      const { navigate, open } = await withSessions([session, { ...session, id: 's2' }]);
+
+      open('2026-12-06');
+
+      expect(navigate).toHaveBeenCalledWith(['/tabs/log/days', '2026-12-06']);
     });
   });
 });

@@ -16,6 +16,10 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/session-new/session-new.page').then((m) => m.SessionNewPage),
       },
       {
+        path: 'log/days/:date',
+        loadComponent: () => import('../pages/day/day.page').then((m) => m.DayPage),
+      },
+      {
         path: 'log/sessions/:id',
         loadComponent: () => import('../pages/session-detail/session-detail.page').then((m) => m.SessionDetailPage),
       },

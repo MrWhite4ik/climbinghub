@@ -83,6 +83,9 @@ Read these first:
   `apps/mobile/.angular/cache`, which survives restarts, and pages go blank
   with "does not provide an export named …". If that ever happens: stop
   `npm run dev:mobile`, delete `apps/mobile/.angular/cache`, start again.
+- If the app build failed because an imported file did not exist yet (e.g.
+  a route added before its page), `npm run dev:mobile` may not recover when
+  the file appears: restart it. Create new files before referencing them.
 - `npm run db:reset` drops the database with its indexes; restart the API
   afterwards so Mongoose creates the unique indexes again.
 

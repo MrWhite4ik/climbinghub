@@ -8,7 +8,9 @@
 - Header: "N climbing days in the last year". Year selector. Legend from
   "Less" to "More".
 - Hover or tap a cell: tooltip with date, number of climbs and hardest grade.
-- Click a cell: open that day's session detail.
+- Click a cell (or press Enter on it): open that day. One session opens
+  directly; several open a day view (`/tabs/log/days/:date`) with the day's
+  totals and its sessions. Days without climbing only show their tooltip.
 
 ### Planned later: other day types on the heatmap (idea, not scheduled)
 

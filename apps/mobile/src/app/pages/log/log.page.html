@@ -52,6 +52,7 @@
         [today]="today()"
         [label]="heatmapTexts.gridLabel(periodText())"
         [loading]="heatmapLoading()"
+        (dayOpened)="openDay($event)"
       />
 
       @for (message of heatmapErrors(); track message) {

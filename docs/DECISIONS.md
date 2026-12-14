@@ -85,7 +85,10 @@
   #22924a #45c06c #8aeaa5`, no climbing `#ebedf0` / `#24282d`). It is an
   ARIA grid (seven weekday rows) with a roving tabindex: arrow keys move
   by day and week, Home/End jump to the ends, Enter/Space select, and
-  every day has a spoken label, so colour is never the only cue.
+  every day has a spoken label, so colour is never the only cue. Opening a day
+  goes straight to its session when it has one (the Log page already has
+  every session, so no extra request), otherwise to a day view; climbing
+  days say "Press Enter to open." to screen readers.
 - **Settings are stored per user on the server** (2026-12-14). Grade
   scales (Font or V, French or YDS) live in a `user_settings` document per
   `userId`, read and changed through `GET`/`PATCH /api/me/settings`, so they

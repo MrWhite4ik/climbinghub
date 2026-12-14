@@ -28,7 +28,14 @@ export const TEXTS = {
     more: 'More',
     legendLabel: 'Colour scale: lighter is fewer climbs on a day, darker is more.',
     noClimbing: 'No climbing',
+    openHint: 'Press Enter to open.',
     loadFailed: 'Could not load your heatmap.',
+  },
+  day: {
+    sessionsTitle: 'Sessions',
+    emptyTitle: 'No climbing on this day',
+    empty: 'Nothing was logged on this date.',
+    loadFailed: 'Could not load this day.',
   },
   summary: {
     sessions: (count: number) => (count === 1 ? '1 session' : `${count} sessions`),
