@@ -11,7 +11,8 @@ export const TEXTS = {
   },
   log: {
     title: 'Climbing log',
-    empty: 'No sessions yet. Tap + to log your first climbing day.',
+    emptyTitle: 'No sessions yet',
+    empty: 'Log your first climbing day and it will show up here and on your heatmap.',
     newSession: 'New session',
     loadFailed: 'Could not load your sessions.',
     retry: 'Try again',
@@ -30,6 +31,7 @@ export const TEXTS = {
     loadFailed: 'Could not load your heatmap.',
   },
   summary: {
+    sessions: (count: number) => (count === 1 ? '1 session' : `${count} sessions`),
     climbs: (count: number) => (count === 1 ? '1 climb' : `${count} climbs`),
     sends: (count: number) => (count === 1 ? '1 send' : `${count} sends`),
     hardest: 'hardest',
@@ -51,7 +53,12 @@ export const TEXTS = {
     delete: 'Delete session',
     deleteConfirm: 'Delete this session and all its climbs?',
     addClimb: 'Add climb',
+    noClimbsTitle: 'No climbs yet',
     noClimbs: 'No climbs logged yet. Tap + to add one.',
+    climbsTitle: 'Climbs',
+    statClimbs: 'Climbs',
+    statSends: 'Sends',
+    statHardest: 'Hardest',
     locationLocked: 'The location can only change while the session has no climbs.',
   },
   location: {
@@ -63,6 +70,9 @@ export const TEXTS = {
   },
   ascent: {
     addTitle: 'Add climb',
+    sectionClimb: 'Climb',
+    sectionHow: 'How it went',
+    sectionNotes: 'Rating and notes',
     editTitle: 'Edit climb',
     existing: 'Logged before',
     new: 'New climb',
@@ -104,11 +114,15 @@ export const TEXTS = {
   },
   map: {
     title: 'Map',
-    placeholder: 'Crags and boulders you have climbed will appear here on a map.',
+    emptyTitle: 'Your crags on a map',
+    empty: 'Pin the exact boulders and routes you climb on satellite imagery. Coming in a later update.',
   },
   profile: {
     title: 'Profile',
-    placeholder: 'Your grade pyramid and climbing statistics will appear here.',
+    statsTitle: 'Your stats are on the way',
+    stats: 'Grade pyramid, your six hardest sends and badges will appear here.',
+    settings: 'Settings',
+    tools: 'Tools',
   },
   gradeScales: {
     title: 'Grade scales',

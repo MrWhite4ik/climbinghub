@@ -65,6 +65,18 @@
   (`intensityLevel`). Any climbing day is at least level 1. Chosen over
   fixed steps so a climber with few, hard climbs a day still gets a full
   scale.
+- **Design system** (2026-12-14). Calm and data first: neutral greys plus
+  one brand colour, the heatmap's deep green (`#1d7538`, dark mode
+  `#45c06c`), every text colour at least 4.5:1. Inter, self-hosted through
+  `@fontsource-variable/inter` (no font CDN). Ionic's iOS style on every
+  platform (`provideIonicAngular({ mode: 'ios' })`) for one look on
+  Android and iOS: sentence case, pill segments, inset lists, sheet
+  modals. Tokens (`--ch-*`: spacing on a 4 px grid, type scale, radii,
+  surfaces) live in `src/theme/variables.scss`; shared building blocks
+  (`.ch-page`, `.ch-card`, `.ch-list`, `.ch-stats`, `.ch-form`,
+  `.ch-empty`, `.grade-badge`) in `src/global.scss`. Content sits in a
+  centred column (720 px, the Log page 960 px for a full heatmap year).
+  The server status shows only when the server is down.
 - **Heatmap look and behaviour** (2026-12-14). Weeks run Monday to Sunday.
   Periods: the last 12 months (default) or a calendar year back to the
   first session. Days after today can't be chosen. Greens are an ordinal

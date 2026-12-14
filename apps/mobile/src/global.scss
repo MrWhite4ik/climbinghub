@@ -1,3 +1,6 @@
+/* Inter, self-hosted: no requests to a font CDN. (@use must come first.) */
+@use '@fontsource-variable/inter';
+
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -10,20 +13,20 @@
  */
 
 /* Core CSS required for Ionic components to work properly */
-@import "@ionic/angular/css/core.css";
+@import '@ionic/angular/css/core.css';
 
 /* Basic CSS for apps built with Ionic */
-@import "@ionic/angular/css/normalize.css";
-@import "@ionic/angular/css/structure.css";
-@import "@ionic/angular/css/typography.css";
-@import "@ionic/angular/css/display.css";
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
 /* Optional CSS utils that can be commented out */
-@import "@ionic/angular/css/padding.css";
-@import "@ionic/angular/css/float-elements.css";
-@import "@ionic/angular/css/text-alignment.css";
-@import "@ionic/angular/css/text-transformation.css";
-@import "@ionic/angular/css/flex-utils.css";
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
 
 /**
  * Ionic Dark Mode
@@ -36,14 +39,250 @@
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
 
-/* A grade in a small badge, e.g. in lists of climbs. */
-.grade-badge {
-  display: inline-block;
-  min-width: 3.2em;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--ion-color-step-100, rgba(127, 127, 127, 0.15));
-  font-weight: 700;
-  text-align: center;
+
+/* ---- Base ---------------------------------------------------------------- */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01'; /* Inter: single-storey a, open digits */
+}
+
+/* Numbers that line up: grades, counts, dates. */
+.tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A centred content column; pages add their own bottom room for the FAB.
+   A page can widen it by setting --ch-page-width on its host. */
+.ch-page {
+  width: 100%;
+  max-width: var(--ch-page-width, var(--ch-content-width));
+  margin: 0 auto;
+  padding: var(--ch-space-4) var(--ch-space-4) 112px;
+}
+
+/* Large titles line up with the content column on wide screens. */
+ion-header[collapse='condense'] ion-toolbar {
+  --padding-start: max(
+    var(--ch-space-4),
+    calc((100% - var(--ch-page-width, var(--ch-content-width))) / 2 + var(--ch-space-1))
+  );
+}
+
+/* A surface on the grey page. */
+.ch-card {
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius-lg);
+  box-shadow: var(--ch-shadow);
+  padding: var(--ch-space-4);
+}
+
+/* Section heading above a card or list: "Sessions", "Climbs". */
+.ch-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--ch-space-6) var(--ch-space-1) var(--ch-space-2);
+  font-size: var(--ch-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ch-text-muted);
+}
+
+/* Inset list that matches .ch-card. */
+ion-list.ch-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius-lg);
+  box-shadow: var(--ch-shadow);
+  overflow: hidden;
+}
+
+ion-list.ch-list ion-item {
+  --padding-start: var(--ch-space-4);
+  --inner-padding-end: var(--ch-space-3);
+  --min-height: 64px;
+}
+
+/* A row of key numbers: "7 climbs · 6 sends · 7C". */
+.ch-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ch-space-2);
+}
+
+.ch-stat {
+  display: grid;
+  gap: 2px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius);
+  box-shadow: var(--ch-shadow);
+}
+
+.ch-stat .value {
+  font-size: var(--ch-text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ch-stat .label {
+  font-size: var(--ch-text-xs);
+  font-weight: 500;
+  color: var(--ch-text-muted);
+}
+
+/* Ionic cards match .ch-card. */
+ion-card {
+  margin: 0 0 var(--ch-space-4);
+  border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius-lg);
+  box-shadow: var(--ch-shadow);
+}
+
+ion-card-title {
+  font-size: var(--ch-text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Forms: a centred column of grouped sections. */
+.ch-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-8);
+}
+
+.ch-form-section {
+  margin-bottom: var(--ch-space-4);
+  padding: var(--ch-space-4);
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius-lg);
+  box-shadow: var(--ch-shadow);
+}
+
+.ch-form-title {
+  margin: 0 0 var(--ch-space-3);
+  font-size: var(--ch-text-md);
+  font-weight: 600;
+}
+
+/* Fields get a filled box (Ionic's iOS style has no outlined fields). */
+.ch-form ion-input:not(.attempts-input),
+.ch-form ion-textarea {
+  --padding-start: var(--ch-space-3);
+  --padding-end: var(--ch-space-3);
+  --highlight-color-focused: var(--ion-color-primary);
+  border-radius: var(--ch-radius);
+  background: var(--ch-field);
+  box-shadow: inset 0 0 0 1px var(--ch-border);
+  transition: box-shadow 120ms ease;
+}
+
+.ch-form ion-input:not(.attempts-input).has-focus,
+.ch-form ion-textarea.has-focus {
+  box-shadow: inset 0 0 0 2px var(--ion-color-primary);
+}
+
+/* Inside a list the row already frames the field. */
+.ch-form ion-list ion-textarea,
+.ch-form ion-list ion-input {
+  --padding-start: 0;
+  background: none;
+  box-shadow: none !important;
+}
+
+ion-note {
+  --color: var(--ch-text-muted);
+}
+
+/* Segments: one height and weight everywhere. */
+ion-segment {
+  --background: var(--ch-surface-muted);
+}
+
+ion-segment-button {
+  --indicator-color: var(--ch-segment-indicator);
+  --color: var(--ch-text-muted);
+  --color-checked: var(--ion-text-color);
+  min-height: 34px;
+  font-size: var(--ch-text-sm);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Buttons: sentence case, a little weight. */
+ion-button {
+  --border-radius: var(--ch-radius);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Large, quiet empty state. */
+.ch-empty {
+  padding: var(--ch-space-8) var(--ch-space-4);
+  text-align: center;
+  color: var(--ch-text-muted);
+}
+
+.ch-empty h2 {
+  margin: var(--ch-space-3) 0 var(--ch-space-1);
+  font-size: var(--ch-text-md);
+  font-weight: 600;
+  color: var(--ion-text-color);
+}
+
+.ch-empty p {
+  margin: 0 auto;
+  max-width: 32ch;
+  font-size: var(--ch-text-sm);
+  line-height: 1.5;
+}
+
+.ch-empty ion-icon {
+  font-size: 40px;
+  color: var(--ch-text-muted);
+}
+
+/* A grade in a small badge, e.g. in lists of climbs. */
+/* A grade in a rounded box. Sends are tinted green; attempts stay grey. */
+.grade-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25em;
+  height: 2em;
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-brand-soft);
+  color: var(--ch-brand-soft-text);
+  font-size: var(--ch-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-badge.not-sent {
+  background: var(--ch-surface-muted);
+  color: var(--ch-text-muted);
+  font-weight: 600;
 }

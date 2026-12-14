@@ -51,9 +51,21 @@ export interface SessionFormValue {
     IonTextarea,
     LocationPickerComponent,
   ],
+  styles: `
+    .actions {
+      margin-top: var(--ch-space-6);
+    }
+    .form-error {
+      margin: var(--ch-space-3) var(--ch-space-1) 0;
+    }
+    app-location-picker {
+      display: block;
+      padding: 0 var(--ch-space-2) var(--ch-space-2);
+    }
+  `,
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <ion-list lines="full">
+    <form class="ch-form" [formGroup]="form" (ngSubmit)="submit()">
+      <ion-list class="ch-list" lines="inset">
         <ion-item>
           <ion-label>{{ texts.date }}</ion-label>
           <ion-datetime-button slot="end" datetime="session-date"></ion-datetime-button>
@@ -122,11 +134,11 @@ export interface SessionFormValue {
 
       @for (message of errors(); track message) {
         <ion-text color="danger"
-          ><p class="ion-padding-horizontal" role="alert">{{ message }}</p></ion-text
+          ><p class="form-error" role="alert">{{ message }}</p></ion-text
         >
       }
 
-      <div class="ion-padding">
+      <div class="actions">
         <ion-button expand="block" type="submit" [disabled]="!canSubmit() || busy()" data-testid="session-submit">
           {{ submitLabel() }}
         </ion-button>

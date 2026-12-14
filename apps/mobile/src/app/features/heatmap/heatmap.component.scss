@@ -64,11 +64,21 @@
 
 .months {
   display: grid;
-  // Labels sit over the week columns, after the weekday column.
-  grid-template-columns: repeat(var(--weeks), var(--cell));
+  // Same columns as the rows: the weekday column, then one per week.
+  grid-template-columns: var(--weekday-width) repeat(var(--weeks), var(--cell));
   column-gap: var(--gap);
-  padding-left: calc(var(--weekday-width) + var(--gap));
   height: 14px;
+}
+
+// Covers the weekday column, so month labels scroll under it cleanly.
+.months-mask {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  width: calc(var(--weekday-width) + var(--gap));
+  background: var(--heatmap-surface, var(--ion-background-color, #fff));
 }
 
 .month,
@@ -80,6 +90,7 @@
 }
 
 .month {
+  grid-row: 1;
   white-space: nowrap;
   // A label may run over the next columns.
   overflow: visible;
@@ -99,7 +110,8 @@
   height: calc(var(--cell) + var(--gap));
   // Covers the gap below too, so no cell peeks out between the labels.
   margin-bottom: calc(-1 * var(--gap));
-  background: var(--ion-background-color, #fff);
+  // Matches whatever the heatmap sits on (a card sets --heatmap-surface).
+  background: var(--heatmap-surface, var(--ion-background-color, #fff));
   // Only Mon, Wed, Fri, Sun are shown; the others stay for screen readers.
   color: transparent;
 

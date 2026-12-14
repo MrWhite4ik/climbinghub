@@ -8,7 +8,7 @@ const uniqueName = (prefix: string) => `${prefix} ${Date.now()}-${Math.floor(Mat
 async function startSession(page: Page, locationName: string): Promise<void> {
   await page.goto('/tabs/log');
   await page.getByTestId('new-session').click();
-  await page.getByTestId('location-search').locator('input').fill(locationName);
+  await page.getByTestId('location-search').locator('input:not(.cloned-input)').fill(locationName);
   await page.getByTestId('location-create').click();
   await expect(page.getByTestId('session-location')).toContainText(locationName);
   await page.getByTestId('session-submit').click();
@@ -22,13 +22,14 @@ async function addClimb(
 ): Promise<void> {
   await page.getByTestId('add-climb').click();
   const modal = page.locator('ion-modal.show-modal');
-  await modal.getByTestId('ascent-name').locator('input').fill(climb.name);
-  await modal.getByTestId('ascent-grade').locator('input').fill(climb.grade);
+  await modal.getByTestId('ascent-name').locator('input:not(.cloned-input)').fill(climb.name);
+  await modal.getByTestId('ascent-grade').locator('input:not(.cloned-input)').fill(climb.grade);
   if (climb.style) await modal.getByTestId(`style-${climb.style}`).click();
   for (let i = 0; i < (climb.extraAttempts ?? 0); i++) {
     await modal.getByRole('button', { name: 'One attempt more' }).click();
   }
-  if (climb.suggested) await modal.getByTestId('ascent-suggested').locator('input').fill(climb.suggested);
+  if (climb.suggested)
+    await modal.getByTestId('ascent-suggested').locator('input:not(.cloned-input)').fill(climb.suggested);
   await modal.getByTestId('ascent-save').click();
   await expect(modal).toHaveCount(0);
 }
@@ -78,7 +79,7 @@ test('explains grade problems before saving', async ({ page }) => {
 
   await page.getByTestId('add-climb').click();
   const modal = page.locator('ion-modal.show-modal');
-  const grade = modal.getByTestId('ascent-grade').locator('input');
+  const grade = modal.getByTestId('ascent-grade').locator('input:not(.cloned-input)');
   await grade.fill('6C/7A');
   await expect(modal.getByTestId('grade-error')).toHaveText('A slash grade needs two neighbouring grades.');
 

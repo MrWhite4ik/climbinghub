@@ -4,18 +4,24 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="ion-padding">
+<ion-content [fullscreen]="true">
   <ion-header collapse="condense">
     <ion-toolbar>
       <ion-title size="large">{{ texts.title }}</ion-title>
     </ion-toolbar>
   </ion-header>
 
-  <ion-text color="medium">
-    <p>{{ texts.placeholder }}</p>
-  </ion-text>
+  <div class="ch-page">
+    <div class="ch-card ch-empty">
+      <ion-icon name="podium-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ texts.statsTitle }}</h2>
+      <p>{{ texts.stats }}</p>
+    </div>
 
-  <app-grade-scales-card />
+    <h2 class="ch-section-title">{{ texts.settings }}</h2>
+    <app-grade-scales-card />
 
-  <app-grade-converter />
+    <h2 class="ch-section-title">{{ texts.tools }}</h2>
+    <app-grade-converter />
+  </div>
 </ion-content>

@@ -57,3 +57,22 @@ export function shortWeekdays(): string[] {
   // 3 January 2000 was a Monday.
   return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2000, 0, 3 + i))));
 }
+
+/** Pieces of a calendar date for compact layouts: { weekday: "Sun", day: "6", month: "Dec" }. */
+export function dateParts(date: string): { weekday: string; day: string; month: string } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return { weekday: part('weekday'), day: part('day'), month: part('month') };
+}
+
+/** "December 2026" for a YYYY-MM-DD date. */
+export function formatMonthYear(date: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(
+    new Date(`${date.slice(0, 7)}-15T12:00:00Z`),
+  );
+}

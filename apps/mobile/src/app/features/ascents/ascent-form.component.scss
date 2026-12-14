@@ -1,53 +1,68 @@
 .field {
-  margin-top: 16px;
+  margin-top: var(--ch-space-4);
 }
 
 .field-label {
   display: block;
-  margin: 20px 0 8px;
-  font-size: 0.9rem;
-  color: var(--ion-color-medium);
+  margin: var(--ch-space-4) 0 var(--ch-space-2);
+  font-size: var(--ch-text-sm);
+  font-weight: 500;
+  color: var(--ch-text-muted);
 }
 
-.hint {
+.ch-form-title + .field-label {
+  margin-top: 0;
+}
+
+.hint,
+.field-message {
   display: block;
-  margin: 6px 4px 0;
-  font-size: 0.85rem;
+  margin: 6px var(--ch-space-1) 0;
+  font-size: var(--ch-text-sm);
+  line-height: 1.4;
 }
 
 .attempts,
 .rating {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-4);
 
   ion-label {
     flex: 1;
+    font-weight: 500;
   }
 }
 
+.rating {
+  margin-top: 0;
+}
+
 .attempts-input {
-  max-width: 72px;
+  max-width: 64px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .rating ion-icon {
-  color: var(--ion-color-warning);
+  color: #e2a400;
 }
 
 .climb-title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ch-space-3);
+  margin: 0;
+  font-size: var(--ch-text-lg);
+  font-weight: 700;
+}
+
+.climb-options {
+  margin-top: var(--ch-space-2);
 }
 
 .delete {
-  margin-top: 32px;
-}
-
-.field-message {
-  display: block;
-  margin: 6px 4px 0;
-  font-size: 0.85rem;
+  margin-top: var(--ch-space-6);
 }

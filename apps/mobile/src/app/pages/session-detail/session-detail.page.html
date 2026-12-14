@@ -16,27 +16,58 @@
 </ion-header>
 
 <ion-content>
-  <div class="page">
+  <div class="ch-page">
     @for (message of loadErrors(); track message) {
     <ion-text color="danger"><p role="alert">{{ message }}</p></ion-text>
     } @if (session(); as session) {
-    <h1 class="location" data-testid="detail-location">{{ session.location.name }}</h1>
-    <p class="meta">
-      @if (session.durationMinutes) {
-      <span>{{ formatDuration(session.durationMinutes) }}</span>
-      } @if (session.notes) {
-      <span class="notes">{{ session.notes }}</span>
+    <header class="hero">
+      <p class="eyebrow">{{ formatLongDate(session.date) }}</p>
+      <h1 class="location" data-testid="detail-location">{{ session.location.name }}</h1>
+      <div class="meta">
+        <span class="meta-item">
+          <ion-icon
+            [name]="session.location.type === 'gym' ? 'business-outline' : 'leaf-outline'"
+            aria-hidden="true"
+          ></ion-icon>
+          {{ locationTypes[session.location.type] }}
+        </span>
+        @if (session.durationMinutes) {
+        <span class="meta-item tabular">
+          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+          {{ formatDuration(session.durationMinutes) }}
+        </span>
+        }
+      </div>
+      @if (session.notes) {
+      <p class="notes">{{ session.notes }}</p>
       }
-    </p>
+    </header>
 
-    <p class="summary" data-testid="detail-summary">
+    <p class="visually-hidden" data-testid="detail-summary">
       @if (session.summary.ascentCount > 0) { {{ summaryTexts.climbs(session.summary.ascentCount) }} · {{
-      summaryTexts.sends(session.summary.sendCount) }} @if (hardest()) { · {{ summaryTexts.hardest }}
-      <strong>{{ hardest() }}</strong>
-      } } @else { {{ texts.noClimbs }} }
+      summaryTexts.sends(session.summary.sendCount) }} @if (hardest()) { · {{ summaryTexts.hardest }} {{ hardest() }} }
+      } @else { {{ texts.noClimbs }} }
     </p>
+    <div class="ch-stats" aria-hidden="true">
+      <div class="ch-stat">
+        <span class="value tabular">{{ session.summary.ascentCount }}</span>
+        <span class="label">{{ texts.statClimbs }}</span>
+      </div>
+      <div class="ch-stat">
+        <span class="value tabular">{{ session.summary.sendCount }}</span>
+        <span class="label">{{ texts.statSends }}</span>
+      </div>
+      <div class="ch-stat">
+        <span class="value tabular">{{ hardest() || '–' }}</span>
+        <span class="label">{{ texts.statHardest }}</span>
+      </div>
+    </div>
 
-    <ion-list lines="full" data-testid="ascent-list">
+    <h2 class="ch-section-title">
+      <span>{{ texts.climbsTitle }}</span>
+    </h2>
+    @if (session.ascents.length > 0) {
+    <ion-list class="ch-list" lines="inset" data-testid="ascent-list">
       @for (ascent of session.ascents; track ascent.id) {
       <ion-item button [detail]="false" (click)="openAscent(ascent)" data-testid="ascent-item">
         <span slot="start" class="grade-badge" [class.not-sent]="ascent.style === 'attempt'">
@@ -44,7 +75,7 @@
         </span>
         <ion-label>
           <h2>{{ ascent.climb.name }}</h2>
-          <p>
+          <p class="tabular">
             {{ styleLine(ascent) }} @if (ascent.suggestedGrade) { · {{
             ascentTexts.youSaid(grades.label(ascent.suggestedGrade.difficulty, ascent.climb.discipline)) }} }
           </p>
@@ -53,16 +84,22 @@
           }
         </ion-label>
         @if (ascent.rating) {
-        <ion-note slot="end" class="stars" [attr.aria-label]="ascent.rating + ' stars'">
+        <span slot="end" class="stars" [attr.aria-label]="ascent.rating + ' stars'">
           @for (n of [1, 2, 3, 4, 5].slice(0, ascent.rating); track n) {
-          <ion-icon name="star"></ion-icon>
+          <ion-icon name="star" aria-hidden="true"></ion-icon>
           }
-        </ion-note>
+        </span>
         }
       </ion-item>
       }
     </ion-list>
-    } @else if (loadErrors().length === 0) {
+    } @else {
+    <div class="ch-card ch-empty">
+      <ion-icon name="trending-up-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ texts.noClimbsTitle }}</h2>
+      <p>{{ texts.noClimbs }}</p>
+    </div>
+    } } @else if (loadErrors().length === 0) {
     <div class="loading"><ion-spinner></ion-spinner></div>
     }
   </div>
