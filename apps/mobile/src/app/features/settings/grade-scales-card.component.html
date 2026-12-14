@@ -1,0 +1,43 @@
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>{{ texts.title }}</ion-card-title>
+  </ion-card-header>
+
+  <ion-card-content>
+    <ion-note class="hint">{{ texts.hint }}</ion-note>
+
+    <p class="family" id="scale-boulder-label">{{ texts.families.boulder }}</p>
+    <ion-segment
+      [value]="scales().boulder"
+      (ionChange)="onBoulderChange($event)"
+      aria-labelledby="scale-boulder-label"
+      data-testid="scale-boulder"
+    >
+      @for (scale of options.boulder; track scale) {
+        <ion-segment-button [value]="scale" [attr.data-testid]="'scale-' + scale">
+          <ion-label>{{ texts.scales[scale] }}</ion-label>
+        </ion-segment-button>
+      }
+    </ion-segment>
+
+    <p class="family" id="scale-route-label">{{ texts.families.route }}</p>
+    <ion-segment
+      [value]="scales().route"
+      (ionChange)="onRouteChange($event)"
+      aria-labelledby="scale-route-label"
+      data-testid="scale-route"
+    >
+      @for (scale of options.route; track scale) {
+        <ion-segment-button [value]="scale" [attr.data-testid]="'scale-' + scale">
+          <ion-label>{{ texts.scales[scale] }}</ion-label>
+        </ion-segment-button>
+      }
+    </ion-segment>
+
+    @for (message of settings.saveErrors(); track message) {
+      <ion-text color="danger">
+        <p class="message" data-testid="scale-error" role="alert">{{ message }}</p>
+      </ion-text>
+    }
+  </ion-card-content>
+</ion-card>

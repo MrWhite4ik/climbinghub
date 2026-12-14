@@ -58,6 +58,12 @@ Read these first:
   tests read rendered text from `innerHTML`.
 - In browser tests, find Ionic segment buttons by `data-testid`: Angular
   sets `[value]` as a property, so `[value="x"]` selectors don't match.
+- In browser tests, select an `ion-input`'s field with
+  `locator('input:not(.cloned-input)')`: Ionic's scroll assist briefly adds
+  a disabled copy of a focused input that sits low on the page.
+- Browser tests share one development user. A test that changes user
+  settings runs in its own Playwright project after the others
+  (`playwright.config.ts`) and resets them.
 - Show field errors as our own elements under the field, not with
   `ion-input`'s `errorText`: Ionic rewrites the host classes it depends on.
 - Modal content components need `host: { class: 'ion-page' }`.

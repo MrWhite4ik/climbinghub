@@ -55,6 +55,14 @@
 - **Form rules come from `packages/shared`** (2026-12-10). The climb form
   checks the same `checkAscentRules` and grade validation as the API, so
   problems show before saving.
+- **Settings are stored per user on the server** (2026-12-14). Grade
+  scales (Font or V, French or YDS) live in a `user_settings` document per
+  `userId`, read and changed through `GET`/`PATCH /api/me/settings`, so they
+  follow the user across devices. Only changed fields are stored; the rest
+  come from `DEFAULT_SETTINGS` in `packages/shared`. The app loads them in
+  the background at start-up and keeps the defaults if the API is offline.
+  The browser test that changes them runs after all others, because every
+  browser test shares the one development user.
 - **Kilter import rules** (2026-12-14), from a real export: Kilter first;
   ascent style comes from the tries (1-try send = flash; tries in the
   Kilter app are trusted), not from BoardLib's `is_repeat`; `6B+/V4`

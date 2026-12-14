@@ -18,6 +18,15 @@ export default defineConfig({
     {
       name: 'Mobile Chrome',
       use: { ...devices['Pixel 7'] },
+      testIgnore: 'settings.spec.ts',
+    },
+    {
+      // Settings are shared by every test (one development user), so changing
+      // them waits until the other tests are done.
+      name: 'Mobile Chrome settings',
+      use: { ...devices['Pixel 7'] },
+      testMatch: 'settings.spec.ts',
+      dependencies: ['Mobile Chrome'],
     },
   ],
   webServer: [
