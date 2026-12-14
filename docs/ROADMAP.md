@@ -23,9 +23,9 @@
 
 ## Phase 3: Heatmap
 - [x] Per-day aggregation (shared logic + API endpoint)
-- [ ] Heatmap component: year selector, legend, tooltips
+- [x] Heatmap component: year selector, legend, tooltips
 - [ ] Click a day → session detail
-- [ ] Keyboard and screen-reader support
+- [x] Keyboard and screen-reader support
 
 ## Phase 4: Photos
 - [ ] Choose and add a local S3 emulator to Docker Compose

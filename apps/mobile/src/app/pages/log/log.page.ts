@@ -1,6 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SessionListItemDto } from '@climbinghub/shared';
+import {
+  calendarYear,
+  lastTwelveMonths,
+  type DateRange,
+  type HeatmapDto,
+  type SessionListItemDto,
+} from '@climbinghub/shared';
 import {
   IonButton,
   IonContent,
@@ -14,6 +20,8 @@ import {
   IonNote,
   IonRefresher,
   IonRefresherContent,
+  IonSelect,
+  IonSelectOption,
   IonSpinner,
   IonText,
   IonTitle,
@@ -25,9 +33,10 @@ import { add, businessOutline, leafOutline } from 'ionicons/icons';
 
 import { errorMessages } from '../../core/api-errors';
 import { ApiStatusComponent } from '../../core/api-status.component';
-import { formatSessionDate } from '../../core/dates';
+import { deviceTimeZone, formatSessionDate, todayIn } from '../../core/dates';
 import { GradeDisplayService } from '../../core/grade-display.service';
 import { LogbookApi } from '../../core/logbook-api.service';
+import { HeatmapComponent } from '../../features/heatmap/heatmap.component';
 import { TEXTS } from '../../texts';
 
 @Component({
@@ -48,11 +57,14 @@ import { TEXTS } from '../../texts';
     IonNote,
     IonRefresher,
     IonRefresherContent,
+    IonSelect,
+    IonSelectOption,
     IonSpinner,
     IonText,
     IonTitle,
     IonToolbar,
     ApiStatusComponent,
+    HeatmapComponent,
   ],
 })
 export class LogPage {
@@ -62,8 +74,34 @@ export class LogPage {
   protected readonly summaryTexts = TEXTS.summary;
   protected readonly formatSessionDate = formatSessionDate;
 
+  protected readonly heatmapTexts = TEXTS.heatmap;
+
   protected readonly sessions = signal<SessionListItemDto[] | null>(null);
   protected readonly errors = signal<string[]>([]);
+
+  /** The heatmap period: the last 12 months, or a calendar year. */
+  protected readonly period = signal<'last12' | number>('last12');
+  protected readonly today = signal(todayIn(deviceTimeZone()));
+  protected readonly range = computed<DateRange>(() => {
+    const period = this.period();
+    return period === 'last12' ? lastTwelveMonths(this.today()) : calendarYear(period);
+  });
+  /** This year back to the year of the oldest session, newest first. */
+  protected readonly years = computed(() => {
+    const current = Number(this.today().slice(0, 4));
+    const oldest = this.sessions()?.at(-1)?.date;
+    const first = oldest ? Math.min(Number(oldest.slice(0, 4)), current) : current;
+    return Array.from({ length: current - first + 1 }, (_, i) => current - i);
+  });
+  protected readonly periodText = computed(() => {
+    const period = this.period();
+    return period === 'last12' ? this.heatmapTexts.inLastTwelveMonths : this.heatmapTexts.inYear(period);
+  });
+  protected readonly heatmap = signal<HeatmapDto | null>(null);
+  protected readonly heatmapLoading = signal(false);
+  protected readonly heatmapErrors = signal<string[]>([]);
+  /** Only the newest heatmap request may update the page. */
+  private heatmapRequest = 0;
 
   constructor() {
     addIcons({ add, businessOutline, leafOutline });
@@ -75,13 +113,42 @@ export class LogPage {
   }
 
   protected async load(event?: RefresherCustomEvent): Promise<void> {
+    this.today.set(todayIn(deviceTimeZone()));
+    try {
+      await Promise.all([this.loadSessions(), this.loadHeatmap()]);
+    } finally {
+      await event?.target.complete();
+    }
+  }
+
+  protected onPeriodChange(value: unknown): void {
+    if (value === 'last12' || typeof value === 'number') {
+      this.period.set(value);
+      void this.loadHeatmap();
+    }
+  }
+
+  private async loadSessions(): Promise<void> {
     try {
       this.sessions.set(await this.api.listSessions());
       this.errors.set([]);
     } catch (error) {
       this.errors.set(errorMessages(error));
+    }
+  }
+
+  protected async loadHeatmap(): Promise<void> {
+    const request = ++this.heatmapRequest;
+    this.heatmapLoading.set(true);
+    try {
+      const heatmap = await this.api.heatmap(this.range());
+      if (request !== this.heatmapRequest) return;
+      this.heatmap.set(heatmap);
+      this.heatmapErrors.set([]);
+    } catch (error) {
+      if (request === this.heatmapRequest) this.heatmapErrors.set(errorMessages(error));
     } finally {
-      await event?.target.complete();
+      if (request === this.heatmapRequest) this.heatmapLoading.set(false);
     }
   }
 

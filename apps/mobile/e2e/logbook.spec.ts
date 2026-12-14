@@ -106,3 +106,30 @@ test('logs a climb from before at the same location', async ({ page }) => {
   await expect(page.getByTestId('ascent-item')).toHaveCount(2);
   await expect(page.getByTestId('detail-summary')).toContainText('2 climbs · 1 send · hardest 7A');
 });
+
+test('shows a logged day on the heatmap, readable by keyboard', async ({ page }) => {
+  await startSession(page, uniqueName('E2E heatmap'));
+  await addClimb(page, { name: 'Heatmap boulder', grade: '6C' });
+
+  await page.goto('/tabs/log');
+  const heatmap = page.getByTestId('heatmap');
+  await expect(page.getByTestId('heatmap-headline')).toContainText('in the last 12 months');
+
+  // Today is the newest day and takes keyboard focus; it now has climbing on it.
+  const today = heatmap.locator('[tabindex="0"]');
+  await expect(today).toHaveAttribute('aria-label', /: \d+ climbs? · \d+ sends?/);
+  await expect(today).not.toHaveAttribute('data-level', '0');
+
+  await today.hover();
+  await expect(page.getByTestId('heatmap-tooltip')).toContainText(/\d+ climbs?/);
+
+  // The arrow key moves focus to the day before (`today` is live, so read its label first).
+  const todayLabel = (await today.getAttribute('aria-label')) ?? '';
+  await today.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''))
+    .toMatch(/^\w+day \d+ \w+ \d{4}: /);
+  const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+  expect(focusedLabel).not.toBe(todayLabel);
+});

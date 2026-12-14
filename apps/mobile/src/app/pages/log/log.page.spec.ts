@@ -2,9 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { SessionListItemDto } from '@climbinghub/shared';
+import { lastTwelveMonths, type HeatmapDto, type SessionListItemDto } from '@climbinghub/shared';
 
 import { environment } from '../../../environments/environment';
+import { deviceTimeZone, todayIn } from '../../core/dates';
 
 import { LogPage } from './log.page';
 
@@ -68,5 +69,50 @@ describe('LogPage', () => {
     fixture.detectChanges();
 
     expect(text(host.querySelector('[data-testid="session-list-empty"]'))).toContain('No sessions yet');
+  });
+  describe('heatmap', () => {
+    const heatmapUrl = `${environment.apiUrl}/heatmap`;
+    const heatmap = (from: string, to: string): HeatmapDto => ({
+      from,
+      to,
+      days: [{ date: '2026-12-06', sessionCount: 1, ascentCount: 7, sendCount: 6, hardestSend: { boulder: 150 } }],
+      totals: { climbingDays: 1, ascentCount: 7, sendCount: 6, busiestDay: 7 },
+    });
+
+    it('shows the last 12 months up to today, with totals', async () => {
+      const { http, fixture, host } = await setup();
+
+      fixture.componentInstance.ionViewWillEnter();
+      http.expectOne(`${environment.apiUrl}/sessions`).flush([session]);
+      const range = lastTwelveMonths(todayIn(deviceTimeZone()));
+      const req = http.expectOne((r) => r.url === heatmapUrl);
+      expect(req.request.params.get('from')).toBe(range.from);
+      expect(req.request.params.get('to')).toBe(range.to);
+      req.flush(heatmap(range.from, range.to));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(text(host.querySelector('[data-testid="heatmap-headline"]'))).toBe('1 climbing day in the last 12 months');
+      expect(text(host.querySelector('[data-testid="heatmap-totals"]'))).toBe('7 climbs · 6 sends');
+      http.verify();
+    });
+
+    it('switches to a calendar year', async () => {
+      const { http, fixture, host } = await setup();
+      fixture.componentInstance.ionViewWillEnter();
+      http.expectOne(`${environment.apiUrl}/sessions`).flush([session]);
+      http.expectOne((r) => r.url === heatmapUrl).flush(heatmap('2025-12-15', '2026-12-14'));
+      await fixture.whenStable();
+
+      (fixture.componentInstance as unknown as { onPeriodChange(v: unknown): void }).onPeriodChange(2026);
+      const req = http.expectOne((r) => r.url === heatmapUrl);
+      expect(req.request.params.get('from')).toBe('2026-01-01');
+      expect(req.request.params.get('to')).toBe('2026-12-31');
+      req.flush(heatmap('2026-01-01', '2026-12-31'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(text(host.querySelector('[data-testid="heatmap-headline"]'))).toBe('1 climbing day in 2026');
+    });
   });
 });
