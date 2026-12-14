@@ -17,7 +17,8 @@ import { UserSettingsService } from './app/core/user-settings.service';
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular(),
+    // One look on every platform: Ionic's iOS style (pill segments, inset lists, sheet modals).
+    provideIonicAngular({ mode: 'ios' }),
     provideHttpClient(withFetch()),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     // Load the user's settings in the background: start-up never waits for the API.

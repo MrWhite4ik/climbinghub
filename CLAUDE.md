@@ -77,6 +77,9 @@ Read these first:
   someone else's id is a 404, never a 403.
 - After changing `packages/shared`, rebuild it (`npm run build:shared`) or
   run its `dev` script so the app and API see the change.
+- After rebuilding `packages/shared`, restart `npm run dev:mobile`: its dev
+  server keeps the old build cached and the page goes blank with "does not
+  provide an export named …".
 
 ## Rules
 

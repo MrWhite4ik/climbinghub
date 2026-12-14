@@ -15,17 +15,25 @@ import {
   IonLabel,
   IonList,
   IonModal,
-  IonNote,
   IonSpinner,
   IonText,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, createOutline, star, trashOutline } from 'ionicons/icons';
+import {
+  add,
+  businessOutline,
+  createOutline,
+  leafOutline,
+  star,
+  timeOutline,
+  trashOutline,
+  trendingUpOutline,
+} from 'ionicons/icons';
 
 import { errorMessages } from '../../core/api-errors';
-import { formatDuration, formatSessionDate } from '../../core/dates';
+import { formatDuration, formatLongDate, formatSessionDate } from '../../core/dates';
 import { GradeDisplayService } from '../../core/grade-display.service';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { AscentFormComponent, type AscentSave } from '../../features/ascents/ascent-form.component';
@@ -49,7 +57,6 @@ import { TEXTS } from '../../texts';
     IonLabel,
     IonList,
     IonModal,
-    IonNote,
     IonSpinner,
     IonText,
     IonTitle,
@@ -71,6 +78,8 @@ export class SessionDetailPage {
   protected readonly summaryTexts = TEXTS.summary;
   protected readonly formatSessionDate = formatSessionDate;
   protected readonly formatDuration = formatDuration;
+  protected readonly formatLongDate = formatLongDate;
+  protected readonly locationTypes = TEXTS.location.types;
 
   protected readonly session = signal<SessionDto | null>(null);
   protected readonly loadErrors = signal<string[]>([]);
@@ -97,7 +106,7 @@ export class SessionDetailPage {
   });
 
   constructor() {
-    addIcons({ add, createOutline, star, trashOutline });
+    addIcons({ add, businessOutline, createOutline, leafOutline, star, timeOutline, trashOutline, trendingUpOutline });
     effect(() => void this.load(this.id()));
   }
 

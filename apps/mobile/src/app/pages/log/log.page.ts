@@ -17,7 +17,6 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonNote,
   IonRefresher,
   IonRefresherContent,
   IonSelect,
@@ -29,11 +28,11 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, businessOutline, leafOutline } from 'ionicons/icons';
+import { add, businessOutline, calendarOutline, leafOutline } from 'ionicons/icons';
 
 import { errorMessages } from '../../core/api-errors';
 import { ApiStatusComponent } from '../../core/api-status.component';
-import { deviceTimeZone, formatSessionDate, todayIn } from '../../core/dates';
+import { dateParts, deviceTimeZone, formatMonthYear, formatSessionDate, todayIn } from '../../core/dates';
 import { GradeDisplayService } from '../../core/grade-display.service';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { HeatmapComponent } from '../../features/heatmap/heatmap.component';
@@ -54,7 +53,6 @@ import { TEXTS } from '../../texts';
     IonItem,
     IonLabel,
     IonList,
-    IonNote,
     IonRefresher,
     IonRefresherContent,
     IonSelect,
@@ -73,11 +71,24 @@ export class LogPage {
   protected readonly texts = TEXTS.log;
   protected readonly summaryTexts = TEXTS.summary;
   protected readonly formatSessionDate = formatSessionDate;
+  protected readonly dateParts = dateParts;
 
   protected readonly heatmapTexts = TEXTS.heatmap;
 
   protected readonly sessions = signal<SessionListItemDto[] | null>(null);
   protected readonly errors = signal<string[]>([]);
+
+  /** Sessions grouped by calendar month, newest first (the API sorts them). */
+  protected readonly months = computed(() => {
+    const groups: { key: string; title: string; sessions: SessionListItemDto[] }[] = [];
+    for (const session of this.sessions() ?? []) {
+      const key = session.date.slice(0, 7);
+      const last = groups.at(-1);
+      if (last?.key === key) last.sessions.push(session);
+      else groups.push({ key, title: formatMonthYear(session.date), sessions: [session] });
+    }
+    return groups;
+  });
 
   /** The heatmap period: the last 12 months, or a calendar year. */
   protected readonly period = signal<'last12' | number>('last12');
@@ -104,7 +115,7 @@ export class LogPage {
   private heatmapRequest = 0;
 
   constructor() {
-    addIcons({ add, businessOutline, leafOutline });
+    addIcons({ add, businessOutline, calendarOutline, leafOutline });
   }
 
   /** Ionic calls this each time the page is shown, e.g. coming back from a session. */

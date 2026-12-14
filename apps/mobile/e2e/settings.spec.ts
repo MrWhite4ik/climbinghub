@@ -21,15 +21,15 @@ test('shows every grade in the chosen scales, after a reload too', async ({ page
   // A session with one boulder, logged in Font.
   await page.goto('/tabs/log');
   await page.getByTestId('new-session').click();
-  await page.getByTestId('location-search').locator('input').fill(crag);
+  await page.getByTestId('location-search').locator('input:not(.cloned-input)').fill(crag);
   await page.getByTestId('location-create').click();
   await page.getByTestId('session-submit').click();
   await expect(page).toHaveURL(/\/tabs\/log\/sessions\/[0-9a-f]{24}$/);
   const sessionUrl = page.url();
   await page.getByTestId('add-climb').click();
   const modal = page.locator('ion-modal.show-modal');
-  await modal.getByTestId('ascent-name').locator('input').fill('Big Boss');
-  await modal.getByTestId('ascent-grade').locator('input').fill('7C');
+  await modal.getByTestId('ascent-name').locator('input:not(.cloned-input)').fill('Big Boss');
+  await modal.getByTestId('ascent-grade').locator('input:not(.cloned-input)').fill('7C');
   await modal.getByTestId('ascent-save').click();
   await expect(page.getByTestId('ascent-item')).toContainText('7C');
 

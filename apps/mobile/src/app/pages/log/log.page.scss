@@ -1,43 +1,20 @@
-.page {
-  // Wide enough for a whole year of the heatmap on a desktop screen.
-  max-width: 960px;
-  padding: 16px 16px 96px;
-}
-
-.loading {
-  display: flex;
-  justify-content: center;
-  padding: 32px;
+// The heatmap needs about 900 px for a whole year.
+:host {
+  --ch-page-width: 960px;
 }
 
 .activity {
-  margin: 8px 0 24px;
+  // The heatmap's sticky weekday labels sit on this card, not on the page.
+  --heatmap-surface: var(--ch-surface);
+  margin-top: var(--ch-space-2);
 }
 
 .activity-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.headline {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.4;
-
-  strong {
-    font-weight: 600;
-  }
-}
-
-.subline {
-  margin: 2px 0 0;
-  font-size: 0.875rem;
-  color: var(--ion-color-medium);
-  font-variant-numeric: tabular-nums;
+  gap: var(--ch-space-3);
+  margin-bottom: var(--ch-space-4);
 }
 
 .activity-title {
@@ -45,9 +22,100 @@
   min-width: 0;
 }
 
+.headline {
+  margin: 0;
+  font-size: var(--ch-text-md);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ch-text-muted);
+
+  strong {
+    display: block;
+    font-size: var(--ch-text-lg);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ion-text-color);
+  }
+}
+
+.subline {
+  margin: var(--ch-space-1) 0 0;
+  font-size: var(--ch-text-sm);
+  color: var(--ch-text-muted);
+}
+
 .period {
   flex: 0 0 auto;
   width: auto;
-  min-height: 32px;
-  font-size: 0.875rem;
+  min-height: 36px;
+  padding: 0 var(--ch-space-3);
+  border-radius: 999px;
+  background: var(--ch-surface-muted);
+  font-size: var(--ch-text-sm);
+  font-weight: 500;
+}
+
+.error {
+  margin: var(--ch-space-3) 0 0;
+  font-size: var(--ch-text-sm);
+}
+
+.load-error {
+  margin-top: var(--ch-space-4);
+
+  p {
+    margin: 0 0 var(--ch-space-3);
+  }
+}
+
+.date-chip {
+  display: grid;
+  justify-items: center;
+  width: 44px;
+  padding: var(--ch-space-1) 0;
+  margin-right: var(--ch-space-1);
+  border-radius: var(--ch-radius);
+  background: var(--ch-surface-muted);
+  line-height: 1.1;
+
+  .weekday {
+    font-size: var(--ch-text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ch-text-muted);
+  }
+
+  .day {
+    font-size: var(--ch-text-lg);
+    font-weight: 700;
+  }
+}
+
+ion-item h2 {
+  font-size: var(--ch-text-md);
+  font-weight: 600;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  margin-top: 2px;
+  font-size: var(--ch-text-sm);
+
+  ion-icon {
+    flex: none;
+    font-size: 14px;
+  }
+}
+
+.empty-action {
+  margin-top: var(--ch-space-4);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--ch-space-8);
 }

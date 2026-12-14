@@ -1,2 +1,108 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// ClimbingHub design tokens. One brand colour (the heatmap green), neutral
+// greys for everything else. Ionic reads the --ion-* variables; our own
+// tokens start with --ch-. See docs/DECISIONS.md, "Design system".
+
+:root {
+  // Type: Inter (self-hosted, see global.scss), with system fonts as fallback.
+  --ion-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  // Brand: deep green. White text on it is 5.75:1 (WCAG AA).
+  --ion-color-primary: #1d7538;
+  --ion-color-primary-rgb: 29, 117, 56;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1a6731;
+  --ion-color-primary-tint: #34834c;
+
+  // Neutrals: a light grey page with white surfaces on it.
+  --ion-background-color: #f4f5f7;
+  --ion-background-color-rgb: 244, 245, 247;
+  --ion-text-color: #15171a;
+  --ion-text-color-rgb: 21, 23, 26;
+  --ion-color-medium: #5d636b;
+  --ion-color-medium-rgb: 93, 99, 107;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #52575e;
+  --ion-color-medium-tint: #6d737a;
+
+  --ion-toolbar-background: var(--ion-background-color);
+  --ion-tab-bar-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+  --ion-border-color: #e3e5e8;
+
+  // Our own tokens.
+  --ch-surface: #ffffff;
+  --ch-surface-muted: #eef0f2;
+  --ch-border: #e3e5e8;
+  --ch-text-muted: var(--ion-color-medium);
+  --ch-brand-soft: #e3f2e7; // tinted background for brand accents (sent grades)
+  --ch-brand-soft-text: #15542a;
+  --ch-segment-indicator: #ffffff;
+  --ch-field: #f4f5f7;
+
+  --ch-radius-sm: 8px;
+  --ch-radius: 12px;
+  --ch-radius-lg: 16px;
+  --ch-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+
+  // 4 px grid.
+  --ch-space-1: 4px;
+  --ch-space-2: 8px;
+  --ch-space-3: 12px;
+  --ch-space-4: 16px;
+  --ch-space-5: 20px;
+  --ch-space-6: 24px;
+  --ch-space-8: 32px;
+
+  // Type scale.
+  --ch-text-xs: 0.75rem; // 12
+  --ch-text-sm: 0.875rem; // 14
+  --ch-text-md: 1rem; // 16
+  --ch-text-lg: 1.25rem; // 20
+  --ch-text-xl: 1.75rem; // 28
+
+  --ch-content-width: 720px;
+}
+
+@media (prefers-color-scheme: dark) {
+  // Ionic's own dark palette targets :root.ios / :root.md, so match that.
+  :root,
+  :root.ios,
+  :root.md {
+    // Brighter green on dark; near-black text on it is 7.3:1.
+    --ion-color-primary: #45c06c;
+    --ion-color-primary-rgb: 69, 192, 108;
+    --ion-color-primary-contrast: #06210f;
+    --ion-color-primary-contrast-rgb: 6, 33, 15;
+    --ion-color-primary-shade: #3da95f;
+    --ion-color-primary-tint: #58c67b;
+
+    --ion-background-color: #0e0f11;
+    --ion-background-color-rgb: 14, 15, 17;
+    --ion-text-color: #eceef0;
+    --ion-text-color-rgb: 236, 238, 240;
+    --ion-color-medium: #9aa1a9;
+    --ion-color-medium-rgb: 154, 161, 169;
+    --ion-color-medium-contrast: #000000;
+    --ion-color-medium-contrast-rgb: 0, 0, 0;
+    --ion-color-medium-shade: #878e95;
+    --ion-color-medium-tint: #a4aab1;
+
+    --ion-toolbar-background: var(--ion-background-color);
+    --ion-tab-bar-background: #16181b;
+    --ion-item-background: #16181b;
+    --ion-card-background: #16181b;
+    --ion-border-color: #2a2d31;
+
+    --ch-surface: #16181b;
+    --ch-surface-muted: #202327;
+    --ch-border: #2a2d31;
+    --ch-brand-soft: #12351f;
+    --ch-brand-soft-text: #8aeaa5;
+    --ch-segment-indicator: #3a3e44;
+    --ch-field: #202327;
+    --ch-shadow: none;
+  }
+}

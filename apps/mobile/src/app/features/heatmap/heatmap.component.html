@@ -2,8 +2,9 @@
   <div class="scroller" #scroller (mouseleave)="hideTooltip()" (scroll)="hideTooltip()">
     <div class="canvas" [style.--weeks]="grid().weeks.length">
       <div class="months" aria-hidden="true">
+        <span class="months-mask"></span>
         @for (month of monthLabels(); track month.year * 100 + month.month) {
-          <span class="month" [style.grid-column]="month.week + 1">{{ month.name }}</span>
+          <span class="month" [style.grid-column]="month.week + 2">{{ month.name }}</span>
         }
       </div>
 

@@ -19,17 +19,9 @@ import { TEXTS } from '../../texts';
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="narrow">
-        <app-session-form
-          [submitLabel]="texts.start"
-          [busy]="busy()"
-          [errors]="errors()"
-          (submitted)="create($event)"
-        />
-      </div>
+      <app-session-form [submitLabel]="texts.start" [busy]="busy()" [errors]="errors()" (submitted)="create($event)" />
     </ion-content>
   `,
-  styles: '.narrow { max-width: 720px; }',
 })
 export class SessionNewPage {
   private readonly api = inject(LogbookApi);
