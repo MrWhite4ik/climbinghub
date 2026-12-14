@@ -55,6 +55,11 @@
 - **Form rules come from `packages/shared`** (2026-12-10). The climb form
   checks the same `checkAscentRules` and grade validation as the API, so
   problems show before saving.
+- **Kilter import rules** (2026-12-14), from a real export: Kilter first;
+  ascent style comes from the tries (1-try send = flash; tries in the
+  Kilter app are trusted), not from BoardLib's `is_repeat`; `6B+/V4`
+  grades keep the Font part; two sends of the same climb within 2 minutes
+  are one send. Details in `SPEC.md` §6.1.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.
@@ -87,12 +92,16 @@ No board app has a public API (checked 2026-12-14). Options:
 - Unofficial sync APIs (as BoardLib and Boardsesh use): rejected for the
   public app. We'd have to store other apps' passwords, the APIs are
   undocumented, and they may break the board makers' terms.
-- Official API or partnership: ask Aurora (Kilter, Tension) and Moon
-  Climbing once there are real users.
-Still to check: does BoardLib still work with the current apps, and what
-are its exact CSV columns (date format, timezone, angle, grade, attempts)?
+- Official API or partnership: ask Kilter (its own company and app since
+  March 2026), Aurora (Tension and other Aurora boards) and Moon Climbing
+  once there are real users.
+Checked 2026-12-14: BoardLib 0.16.0 exports a Kilter logbook from the new
+Kilter app; columns and import rules are in `SPEC.md` §6.1. Not checked
+yet: Tension and MoonBoard exports (BoardLib notes the MoonBoard web API
+is broken for some board versions).
 Data model to decide: board details (board, layout, angle) on `Location`
-or on `Climb`; an external id (source + id) on `Ascent` for de-duplication.
+or on `Climb`; an import key (source + board + angle + climb name + date
+and time, since Kilter rows have no id) on `Ascent` for de-duplication.
 
 ### API hosting (blocks phase 9)
 Options: ECS Fargate, App Runner, Lambda; MongoDB Atlas vs. DocumentDB.
