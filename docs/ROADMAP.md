@@ -34,11 +34,11 @@
 - [ ] EXIF GPS reading; EXIF stripping for shared photos
 
 ## Phase 5: Locations and maps
-- [ ] Map provider chosen (see `DECISIONS.md`)
+- [x] Map provider chosen: MapLibre + MapTiler satellite (see `DECISIONS.md`)
 - [ ] Location hierarchy; pin by GPS, map tap or photo EXIF
 - [ ] Satellite layer, draggable pin, accuracy circle
 - [ ] "Near me" search (2dsphere)
-- [ ] Offline map regions
+- [ ] Offline map regions (OpenStreetMap topo; satellite stays online only)
 
 ## Phase 6: Accounts
 - [ ] Email + Google + Apple sign-in
