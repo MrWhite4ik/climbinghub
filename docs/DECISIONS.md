@@ -115,16 +115,37 @@
   Kilter app are trusted), not from BoardLib's `is_repeat`; `6B+/V4`
   grades keep the Font part; two sends of the same climb within 2 minutes
   are one send. Details in `SPEC.md` §6.1.
+- **Maps: MapLibre GL JS + MapTiler satellite** (2026-12-15). The map
+  library is MapLibre GL JS (BSD-3, no provider lock-in); satellite tiles
+  come from MapTiler Cloud (`satellite-v2`, down to zoom 22). Compared side
+  by side with Google Maps satellite in Fontainebleau and in Georgia:
+  single boulders, paths and shadows are visible at zoom 18–20 in both
+  places. The satellite source is one setting, so Google (Map Tiles API) or
+  Mapbox can replace it where their imagery is better. MapTiler's free plan
+  covers development (its terms allow R&D for a commercial product); the
+  public app needs the Flex plan (USD 30/month, 25k sessions) or above. Keys
+  are restricted to the app's origins (format `host:port`, no scheme).
+  - Rejected: Google's Capacitor plugin (only Google's own layers, no
+    offline, billing account needed even to test), Mapbox (offline only
+    through its native SDKs, no maintained Capacitor plugin with offline),
+    Esri World Imagery (offline only inside Esri software, paid
+    subscription).
+  - Offline: no provider allows storing satellite tiles for offline use
+    under its standard terms (MapTiler: only a temporary per-user cache,
+    bulk download not allowed; Google: no caching; Mapbox: native SDKs
+    only). Offline regions will therefore use an OpenStreetMap-based topo
+    map (ODbL data, may be stored on the device; source still to choose).
+    Pins work without signal by GPS and are fine-tuned on satellite later.
+    Offline satellite only with a written agreement from MapTiler, once
+    there are users.
+  - Boulder-level pins come from the app, not only the imagery: GPS
+    readings averaged over 20–30 s, placement under a fixed crosshair at
+    the highest zoom, and the accuracy circle shown.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.
 
 ## Open
-
-### Map provider (blocks phase 5)
-Options: Mapbox, Google Maps Platform, MapLibre + OpenStreetMap/satellite
-tiles. Compare: satellite quality in climbing areas, offline support, cost
-at scale, Capacitor support, licence terms for caching tiles.
 
 ### Local S3 emulator (blocks phase 4)
 MinIO no longer publishes its Docker image (`minio/minio` is gone from
