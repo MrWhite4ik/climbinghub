@@ -1,0 +1,122 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/map"></ion-back-button></ion-buttons>
+    <ion-title>{{ place()?.name ?? texts.title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [scrollY]="false">
+  @if (loadErrors().length) {
+  <div class="ch-page">
+    <div class="ch-card ch-empty" role="alert">
+      <h2>{{ texts.loadFailed }}</h2>
+      @for (message of loadErrors(); track message) {
+      <p>{{ message }}</p>
+      }
+    </div>
+  </div>
+  } @else if (tiles() === null) {
+  <div class="ch-page">
+    <div class="ch-card ch-empty" data-testid="map-no-key">
+      <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ mapTexts.noKeyTitle }}</h2>
+      <p>{{ mapTexts.noKey }}</p>
+    </div>
+  </div>
+  } @else if (place(); as current) {
+  <div class="layout">
+    @if (tiles(); as source) {
+    <app-map-view
+      class="map"
+      [tiles]="source"
+      [label]="texts.mapLabel(current.name)"
+      [center]="start().centre"
+      [zoom]="start().zoom"
+      [crosshair]="true"
+      [accuracy]="accuracyCircle()"
+      (moved)="moved($event)"
+    />
+    }
+
+    <div class="panel">
+      <div class="panel-body">
+        <p class="hint">{{ texts.crosshair }}</p>
+
+        <div class="gps" aria-live="polite" data-testid="gps-status">
+          @if (sampling()) {
+          <div class="gps-row">
+            <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+            <span class="tabular">{{ texts.sampling(secondsLeft(), gps()?.readings ?? 0) }}</span>
+            <ion-button fill="clear" size="small" (click)="finishGps()">{{ texts.finishGps }}</ion-button>
+          </div>
+          <p class="hint">{{ texts.samplingHint }}</p>
+          } @else {
+          <ion-button expand="block" fill="outline" (click)="useGps()" data-testid="use-gps">
+            <ion-icon slot="start" name="locate-outline" aria-hidden="true"></ion-icon>
+            {{ gps()?.result ? texts.gpsAgain : texts.useGps }}
+          </ion-button>
+          } @if (gps()?.error; as code) {
+          <p class="error" role="alert">{{ texts.gpsErrors[code] }}</p>
+          } @if (request(); as req) { @if (req.accuracyM !== undefined) {
+          <p class="status tabular" data-testid="pin-accuracy">{{ texts.accuracy(req.accuracyM) }}</p>
+          } @else if (gps()?.result && !sampling()) {
+          <p class="status" data-testid="pin-moved">{{ texts.movedByHand }}</p>
+          } }
+        </div>
+
+        <div class="field">
+          <ion-label class="label" id="visibility-label">{{ texts.visibility }}</ion-label>
+          <ion-segment
+            [value]="visibility()"
+            (ionChange)="visibility.set($any($event.detail.value))"
+            aria-labelledby="visibility-label"
+          >
+            @for (option of visibilities; track option) {
+            <ion-segment-button [value]="option" [attr.data-testid]="'visibility-' + option">
+              <ion-label>{{ texts.visibilities[option] }}</ion-label>
+            </ion-segment-button>
+            }
+          </ion-segment>
+          <p class="hint">{{ texts.visibilityHints[visibility()] }}</p>
+        </div>
+
+        <div class="field">
+          <ion-toggle
+            [checked]="sensitive()"
+            (ionChange)="sensitive.set($event.detail.checked)"
+            justify="space-between"
+            data-testid="sensitive"
+          >
+            {{ texts.sensitive }}
+          </ion-toggle>
+          <p class="hint">{{ texts.sensitiveHint }}</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        @for (message of errors(); track message) {
+        <p class="error" role="alert">{{ message }}</p>
+        } @if (!canSave() && !sampling()) {
+        <p class="hint" data-testid="zoom-closer">{{ texts.zoomCloser }}</p>
+        }
+
+        <ion-button expand="block" [disabled]="!canSave() || busy()" (click)="save()" data-testid="save-pin">
+          {{ texts.save }}
+        </ion-button>
+        @if (current.pin) {
+        <ion-button
+          expand="block"
+          fill="clear"
+          color="danger"
+          [disabled]="busy()"
+          (click)="remove()"
+          data-testid="remove-pin"
+        >
+          {{ texts.remove }}
+        </ion-button>
+        }
+      </div>
+    </div>
+  </div>
+  }
+</ion-content>

@@ -1,6 +1,7 @@
 import type { ConsensusResult } from '../grades/consensus.js';
 import type { GradeFamily, GradeSystem } from '../grades/grades.js';
 import type { SessionSummary } from './summary.js';
+import type { LocationVisibility } from '../locations/visibility.js';
 
 /** `board`: a training board such as a Kilter Board (climbs there have an angle). */
 export const LOCATION_TYPES = ['crag', 'gym', 'board'] as const;
@@ -36,10 +37,27 @@ export interface GradeDto {
   difficulty: number;
 }
 
+/** A location's place on the map, as a viewer who may see it gets it. */
+export interface PinDto {
+  lat: number;
+  lng: number;
+  /** Radius in metres at 95% confidence; absent for a pin placed on the map. */
+  accuracyM?: number;
+  visibility: LocationVisibility;
+  sensitive: boolean;
+  /** ISO date-time the pin was placed or last moved. */
+  placedAt: string;
+}
+
 export interface LocationDto {
   id: string;
   name: string;
   type: LocationType;
+  /**
+   * Only present when the viewer may see the coordinates
+   * (`canSeeCoordinates`). Search results and sessions leave it out.
+   */
+  pin?: PinDto;
 }
 
 /** A boulder or route: shared by everyone who climbs it. */

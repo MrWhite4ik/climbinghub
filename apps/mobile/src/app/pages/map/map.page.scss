@@ -1,0 +1,30 @@
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay {
+  position: absolute;
+  left: var(--ch-space-4);
+  right: var(--ch-space-4);
+  bottom: calc(var(--ch-space-4) + 72px); /* above the FAB */
+  max-width: 420px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.notice {
+  pointer-events: auto;
+}
+
+.notice h2 {
+  margin: 0 0 var(--ch-space-1);
+  font-size: var(--ch-text-md);
+  font-weight: 600;
+}
+
+.notice p {
+  margin: 0;
+  font-size: var(--ch-text-sm);
+  color: var(--ch-text-muted);
+}

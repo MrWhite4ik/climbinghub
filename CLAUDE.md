@@ -88,6 +88,20 @@ Read these first:
   the file appears: restart it. Create new files before referencing them.
 - `npm run db:reset` drops the database with its indexes; restart the API
   afterwards so Mongoose creates the unique indexes again.
+- The map's MapTiler key lives in `apps/mobile/src/assets/config.local.json`
+  (git-ignored; start from `apps/mobile/config.local.example.json`). Without
+  it the map shows a setup message. The e2e build uses blank tiles and never
+  calls MapTiler. The key only works from origins allowed in MapTiler
+  (format `host:port`, e.g. `localhost:4200`).
+- MapLibre's web worker is copied into `src/assets/maplibre/` (git-ignored)
+  by `apps/mobile/scripts/copy-maplibre-worker.mjs` before `npm start` and
+  `npm run build`. A blank map with a 404 for the worker: run that script.
+- In browser tests, check a disabled `ion-button` with
+  `toHaveAttribute('aria-disabled', 'true')`, not `toBeDisabled()`. Pan the
+  map with the arrow keys on `.maplibregl-canvas`: under touch emulation
+  mouse drags don't pan it.
+- API e2e tests: `startApp()` waits for every model's indexes, so tests
+  never race Mongoose building them in the background.
 
 ## Rules
 
@@ -100,9 +114,11 @@ Read these first:
   `Ascent` is one person's log of it. Never put personal data on a climb.
 - Dates: a session belongs to the local calendar day where it happened.
   Store the timezone with the session so the heatmap never shifts days.
-- Locations: coordinates are private by default. Strip EXIF data from any
-  photo that is shared publicly. Support "sensitive access" areas whose
-  coordinates are never exposed.
+- Locations: places are public by default (pins, boulder photos, beta).
+  A creator can keep a spot private or crew-only, and "sensitive access"
+  areas never expose their coordinates. Every query that returns or
+  searches coordinates goes through `PinVisibilityPolicy`. Strip EXIF data
+  from any photo that others can see.
 - The heatmap must work with a keyboard and a screen reader, and must not
   rely on colour alone.
 - All user-facing text in one place, so translations can be added.

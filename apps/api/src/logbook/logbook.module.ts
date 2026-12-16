@@ -9,6 +9,9 @@ import {
   SessionsController,
 } from './logbook.controllers.js';
 import { LogbookService } from './logbook.service.js';
+import { PinService } from './pins/pin.service.js';
+import { PinVisibilityPolicy } from './pins/pin-visibility.policy.js';
+import { PinsController } from './pins/pins.controller.js';
 import { Ascent, AscentSchema } from './schemas/ascent.schema.js';
 import { Climb, ClimbSchema } from './schemas/climb.schema.js';
 import { Location, LocationSchema } from './schemas/location.schema.js';
@@ -30,7 +33,8 @@ import { Session, SessionSchema } from './schemas/session.schema.js';
     DaysController,
     HeatmapController,
     ImportsController,
+    PinsController,
   ],
-  providers: [LogbookService],
+  providers: [LogbookService, PinService, PinVisibilityPolicy],
 })
 export class LogbookModule {}

@@ -28,6 +28,9 @@
 @import '@ionic/angular/css/text-transformation.css';
 @import '@ionic/angular/css/flex-utils.css';
 
+/* MapLibre's controls, markers and attribution. */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------
@@ -286,4 +289,46 @@ ion-button {
   background: var(--ch-surface-muted);
   color: var(--ch-text-muted);
   font-weight: 600;
+}
+
+/* ---- Map ----------------------------------------------------------------- */
+
+/* A pinned place on the map: a dot with its name (MapLibre puts it outside
+   any component, so the style lives here). The marker's bottom is the spot. */
+.ch-map-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ch-map-marker span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(16 24 40 / 78%);
+  color: #fff;
+  font-size: var(--ch-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ch-map-marker::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  transform: translateY(7px); /* the dot's centre sits on the pin */
+}
+
+.ch-map-marker:focus-visible span {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
 }

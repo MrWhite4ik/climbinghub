@@ -4,11 +4,12 @@ import {
   type ClimbDto,
   type GradeDto,
   type LocationDto,
+  type PinDto,
 } from '@climbinghub/shared';
 import type { Types } from 'mongoose';
 import type { Ascent } from './schemas/ascent.schema.js';
 import type { Climb } from './schemas/climb.schema.js';
-import type { Location } from './schemas/location.schema.js';
+import type { Location, Pin } from './schemas/location.schema.js';
 import type { Session } from './schemas/session.schema.js';
 
 /** A plain document as `.lean()` returns it. */
@@ -16,6 +17,22 @@ export type Lean<T> = T & { _id: Types.ObjectId };
 
 export function toLocationDto(location: Lean<Location>): LocationDto {
   return { id: String(location._id), name: location.name, type: location.type };
+}
+
+/**
+ * A pin for the response. Only call it after `PinVisibilityPolicy.canSee()`
+ * said yes. GeoJSON is [longitude, latitude]; the API speaks lat/lng.
+ */
+export function toPinDto(pin: Pin): PinDto {
+  const [lng, lat] = pin.point.coordinates;
+  return {
+    lat,
+    lng,
+    ...(pin.accuracyM !== undefined && { accuracyM: pin.accuracyM }),
+    visibility: pin.visibility,
+    sensitive: pin.sensitive,
+    placedAt: pin.placedAt.toISOString(),
+  };
 }
 
 export function toClimbDto(

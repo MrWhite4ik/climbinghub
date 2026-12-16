@@ -141,11 +141,65 @@
   - Boulder-level pins come from the app, not only the imagery: GPS
     readings averaged over 20–30 s, placement under a fixed crosshair at
     the highest zoom, and the accuracy circle shown.
+- **GPS accuracy is a 95% radius** (2026-12-16). Every `accuracyM` in
+  the app, API and database is a radius in metres at 95% confidence, the
+  W3C Geolocation convention the browser uses. Sources with another level
+  are converted where they enter the app (Android reports 68%: about
+  ×1.6). `averageFixes()` in `packages/shared` combines 20–30 s of
+  readings: drops jumps (more than 3× the median accuracy from the median
+  position), weights by 1 / accuracy², and reports the accuracy as the
+  larger of the best single reading and the 2DRMS spread. It never shrinks
+  with the number of readings, because GPS errors over half a minute are
+  correlated.
+- **Pin visibility** (2026-12-16). Places are shared, so pins are
+  **public by default**; the creator can choose crew-only or private (a
+  secret spot), and can flag a sensitive-access area (landowner or nesting
+  bans), whose coordinates are never shown to anyone else.
+  `canSeeCoordinates()` in `packages/shared` is the one rule: the person
+  who placed a pin always sees it; anyone else only sees public pins that
+  are not sensitive (crew-only stays hidden until crews exist). Every
+  query that uses coordinates applies the rule inside the database query,
+  not afterwards: a distance search that ranks hidden pins and only hides
+  their coordinates would still give them away (search from a few points
+  and compare the order). Coordinates are stored as GeoJSON
+  `[longitude, latitude]`, rounded to 7 decimals (about 1 cm).
+- **Design approach** (2026-12-16). Use a design pattern where the
+  problem calls for it, name it in the code, and say why in its doc
+  comment. Stateless calculations stay pure functions in
+  `packages/shared` (grades, heatmap, GPS averaging): data in, result
+  out, no class around them. Classes and patterns go where there is state,
+  more than one implementation, or one rule needed in several forms:
+  Adapter for platform services (GPS on web vs. Capacitor), Strategy for
+  swappable providers (map tiles, board imports), Specification / Policy
+  for rules that are both a check and a database filter (pin visibility,
+  later badges), and NestJS dependency injection for services.
+- **Activity is public by default** (2026-12-16). A climber's sessions,
+  sends and profile stats are visible to everyone unless they choose crew
+  only or only me in their settings. This is separate from place
+  visibility. The feed shows the date and crag, never the time of day or
+  a live location.
+- **Community names** (2026-12-16). Mutual connections (invite → accept)
+  are a climber's **Crew** ("15 crew"); there are no followers. The like on
+  a session or send is a **Fist bump 👊**.
+- **Difficulty tiers** (2026-12-16). Sends are counted in four tiers by the
+  grade's difficulty number in its own family (Font for boulders, French
+  for routes; V and YDS map through the grade tables): **Easy** below
+  6a/6A, **Medium** 6a–6c+, **Hard** 7a–7c+, **GOAT** 8a/8A and harder. A
+  climber with a GOAT send gets a red name. Tiers use the climb's grade as
+  shown (the consensus once there is one), never the climber's own vote,
+  so nobody turns red by logging their own 8A.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.
 
 ## Open
+
+### Who can move a shared pin (blocks phase 6)
+Pins are public by default, so each place has one shared pin, wiki-style.
+For now only the location's creator (`createdBy`) can place or move it.
+Still to settle before accounts: how other climbers suggest a better
+position, and who accepts it (the creator, people who logged climbs
+there, or moderators).
 
 ### Local S3 emulator (blocks phase 4)
 MinIO no longer publishes its Docker image (`minio/minio` is gone from

@@ -13,6 +13,7 @@ import type {
   LocationDto,
   SessionDto,
   SessionListItemDto,
+  SetPinInput,
   UpdateAscentInput,
   UpdateSessionInput,
 } from '@climbinghub/shared';
@@ -32,6 +33,24 @@ export class LogbookApi {
 
   createLocation(input: CreateLocationInput): Promise<LocationDto> {
     return firstValueFrom(this.http.post<LocationDto>(`${this.base}/locations`, input));
+  }
+
+  /** One location, with its pin when the viewer may see it. */
+  getLocation(id: string): Promise<LocationDto> {
+    return firstValueFrom(this.http.get<LocationDto>(`${this.base}/locations/${id}`));
+  }
+
+  /** Every pinned location the viewer may see, for the map. */
+  pinnedLocations(): Promise<LocationDto[]> {
+    return firstValueFrom(this.http.get<LocationDto[]>(`${this.base}/locations/pinned`));
+  }
+
+  setPin(id: string, input: SetPinInput): Promise<LocationDto> {
+    return firstValueFrom(this.http.put<LocationDto>(`${this.base}/locations/${id}/pin`, input));
+  }
+
+  removePin(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/locations/${id}/pin`));
   }
 
   findClimbs(locationId: string, query = ''): Promise<ClimbDto[]> {

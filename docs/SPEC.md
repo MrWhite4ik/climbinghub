@@ -58,8 +58,13 @@ day. Splitting the two is what makes consensus grades possible (3.1).
 - Ascent style: flash, onsight, redpoint, repeat, attempt/project.
   Number of attempts.
 - Suggested grade (optional, sends only): the climber's own grade vote,
-  see 3.1. Rating: 1–5 stars.
+  see 3.1. Rating: 1–5 stars (averaged on the climb, see 4.1).
 - Description: beta, holds, style tags (crimpy, slopey, overhang, slab, ...).
+  The tags each climber picks are their vote on the climb's style: a tag
+  belongs to the climb once at least half of the climbers who tagged it
+  chose it (one climber is enough while they are the only one). Style
+  badges (5.3) read the climb's tags, not each climber's own. Board climbs
+  count as overhang from their angle (threshold to decide).
 - Photos: several per ascent. Compressed on the client, with thumbnails.
   GPS read from EXIF when present.
 
@@ -88,15 +93,57 @@ day. Splitting the two is what makes consensus grades possible (3.1).
 - Layers: satellite (needed to spot single boulders), terrain/topo, standard.
 - Offline map regions for crags with no signal.
 - "Navigate to crag" opens Google Maps or Apple Maps.
-- Visibility per location: private / friends / public. Sensitive-access areas
-  never expose coordinates.
+- Visibility per location: **public** (default) / crew / private (a secret
+  spot). Sensitive-access areas (landowner or nesting bans) never expose
+  coordinates to anyone but the person who placed the pin.
 - Note: accuracy is limited by the phone's GPS (about 3–10 m, worse under
   trees or cliffs), not by the map provider. Manual pin adjustment on
   satellite imagery is what makes boulder-level accuracy possible.
 
+### 4.1 Boulders and problems: photos, beta, ratings, comments
+
+A boulder (the rock, a `Location` of type boulder) holds its own photos.
+Each problem on it (a `Climb`) has its own beta videos, star rating and
+comments.
+
+- **Boulder photos:** several per boulder, added while pinning it or later.
+  Same upload pipeline as ascent photos (compressed on the phone,
+  thumbnails). A photo is never more visible than its boulder's pin: a
+  photo of a private boulder stays private. EXIF data is stripped from
+  every copy anyone else can see, because its GPS would give away a hidden
+  pin; the original GPS is kept privately (it can place the pin).
+- **Beta videos,** in two steps:
+  1. Links to beta someone already posted (YouTube, Instagram, Vimeo;
+     https only), shown with the platform's name and opened outside the app.
+  2. Uploads of short clips (up to 60 s), compressed on the phone, with a
+     thumbnail, through the same pipeline as photos. Same visibility rule
+     as photos.
+- **Star rating (1–5):** the average of the ratings climbers gave in their
+  own ascents (section 3), shown with the number of ratings ("4.3 ★ · 12").
+  Only people who logged the climb can rate it: one rating per person
+  (their latest rated ascent counts), changeable any time.
+- **Comments** (with accounts, phase 6): text comments on a problem; edit
+  or delete your own. Before the store release, as App Store guideline 1.2
+  requires for user content: report a comment, block a user (hides
+  everything from them), a filter for offensive text, a published contact,
+  and a way to hide reported content after review.
+
 ## 5. Profile and statistics
 
-- Profile picture (see 5.1), name, home crag or gym.
+- Profile picture (see 5.1), name, username, short bio, home crag or gym.
+- **Edit profile:** name, username, picture, bio, home crag or gym, grade
+  display scales, and who sees my activity (public / crew / only me).
+- Layout (desktop; stacks into one column on a phone):
+  - Left column: picture, name and username (in red for a GOAT climber,
+    see 5.4), crew count ("15 crew", see 7), Edit profile and Share buttons,
+    then short stats (climbing days, sends, hardest send per discipline).
+  - Main column, top: the **tier ring** (5.4) next to a **badges card**
+    (number earned, the most recent one, the next locked one with its
+    progress).
+  - Then the yearly **heatmap** (section 1) with total climbing days and
+    longest streak.
+  - Then tabs: **Recent sends**, **Projects** (tried, not sent yet),
+    **Top 6** (5.2).
 - Top 6 hardest sends, pinned to the profile (see 5.2).
 - Achievements: earned badges (see 5.3).
 - Grade pyramid, hardest send per discipline, climbing days per month,
@@ -137,12 +184,45 @@ day. Splitting the two is what makes consensus grades possible (3.1).
   - Crag Hopper: climb at 5 different crags
   - Weekend Warrior: climb on both Saturday and Sunday, 4 weekends running
   - Flash Mob: flash 10 problems
+- Style badges, from the climb's style tags (section 3):
+  - Iron Finger: send crimpy climbs
+  - Gecko: send technical slabs
+  - Spider: send overhangs at 6c/6C or harder
+- Badges can have levels, like GitHub achievements: the same badge earned
+  again at higher counts (e.g. Gecko I, II, III at 10, 50 and 200 sends),
+  shown with the level on the badge.
 - A badge shows its name, a short funny description, the date earned and
   its progress while still locked.
 - Artwork later; emoji or simple icons until then.
 - Badge rules depend only on data the logbook already stores: dates,
-  attempts, style, grade suggestions, location. New badges must not need new
-  fields unless the spec is updated.
+  attempts, style, grade suggestions, location, the climb's style tags and
+  board angle. New badges must not need new fields unless the spec is
+  updated.
+
+### 5.4 Difficulty tiers
+
+- Every send falls in one tier, by the grade's difficulty number in its own
+  family: boulders by Font, routes by French (V and YDS map through the
+  grade tables, so the scale someone typed doesn't matter).
+
+  | Tier | Boulders (Font) | Routes (French) | Colour |
+  |---|---|---|---|
+  | Easy | below 6A | below 6a | green |
+  | Medium | 6A – 6C+ | 6a – 6c+ | yellow |
+  | Hard | 7A – 7C+ | 7a – 7c+ | orange |
+  | GOAT | 8A and harder | 8a and harder | red |
+
+  A slash grade (6C+/7A) counts in the lower tier.
+- The tier uses the climb's grade as shown: the consensus once there is
+  one, otherwise its original grade. Never the climber's own vote.
+- **Tier ring** on the profile: unique climbs sent per tier around a ring,
+  the total in the middle, and the number of projects (tried, not sent).
+  Colour always comes with the tier's name and number, never alone.
+- **GOAT name:** a climber with at least one GOAT send has their name shown
+  in red, everywhere their name appears.
+- Board climbs: whether they count in the tiers and the GOAT name is part
+  of the open board question below.
+- Logic in `packages/shared` (test first), next to the grade tables.
 
 ## 6. Board climbing integrations (idea, not scheduled)
 
@@ -241,33 +321,66 @@ Rules:
 
 ### Open questions
 
-- Board climbs count toward top 6 and badges by default for now; a filter
-  or toggle can come with those features.
+- Board climbs count toward top 6, badges and difficulty tiers by default
+  for now; a filter or toggle can come with those features. Open: whether a
+  board send alone can earn the GOAT name (5.4).
 - Do board grades join consensus grading, or stay as the board app's grade?
   (For now Kilter's grade is the climb's original grade and the logged grade
   is the climber's vote, like any other climb.)
 
+## 7. Community: crew, feed, fist bumps (with accounts, phase 6)
+
+- **Crew:** mutual connections, not followers. One climber invites, the
+  other accepts; either can leave at any time. The profile shows the count
+  ("15 crew") and the list. Blocking someone (4.1) also removes them from
+  your crew.
+- **Activity visibility:** each climber chooses who sees their sessions,
+  sends and profile stats: **public** (default), crew, or only me. Places
+  follow their own visibility (section 4).
+- **Feed:** recent sessions and sends from your crew, newest first, plus a
+  Discover tab with public sends (e.g. at crags you climb). Each post: the
+  climber, date, crag, the climbs with grade and style, photos. Only what
+  the climber's activity visibility allows. Shows the date and crag, never
+  the time of day or a live location.
+- **Fist bump 👊:** one per person per session or send, can be taken back;
+  the post shows how many and who.
+- Comments on climbs: see 4.1.
+
 ## Data model (first draft)
 
-- `User`: id, name, avatar (storage keys), preferred grade systems, units,
-  privacy defaults, pinned ascent ids (max 6, ordered; empty = automatic)
+- `User`: id, name, username, bio, home location id, avatar (storage
+  keys), preferred grade systems, units, activity visibility (public | crew
+  | only me), pinned ascent ids (max 6, ordered; empty = automatic)
+- `CrewLink`: the two user ids, invitedBy, status (invited | accepted),
+  createdAt, acceptedAt
+- `FistBump`: userId, target (session | ascent) + targetId, createdAt
 - `Achievement`: userId, badgeId, earnedAt (badge definitions live in code,
   in `packages/shared`, not in the database)
 - `Location`: id, parentId, type (area | crag | sector | boulder | wall | gym | board),
-  name, GeoJSON point, accuracy (m), visibility, sensitive flag
+  name, pin (GeoJSON point, accuracy (m), visibility: public | crew |
+  private, sensitive flag, placedAt)
 - `Session`: id, userId, date (local), timezone, locationId, duration,
   conditions, notes
 - `Climb` (shared): id, locationId, name, discipline, setting, angle
   (board climbs only), original grade + grade system + difficulty,
   createdBy. Consensus is calculated
-  from its ascents' suggested grades (may be cached on the climb).
+  from its ascents' suggested grades, and style tags from its ascents'
+  tags (both may be cached on the climb).
 - `Ascent` (personal): id, userId, climbId, sessionId, style, attempts,
   suggested grade + grade system + difficulty (optional, sends only),
   rating, tags, description, importKey (imported ascents only)
-- `Photo`: id, ascentId, storage key, thumbnail key, width, height, EXIF GPS
-  (kept private), takenAt
+- `Photo`: id, userId, attached to one of ascentId | locationId (boulder) |
+  climbId, storage key, thumbnail key, width, height, EXIF GPS (kept
+  private), takenAt. Visibility follows the location's pin.
+- `BetaVideo`: id, userId, climbId, kind (link | upload), url (link) or
+  storage key + thumbnail key + duration (upload), createdAt
+- `Comment`: id, climbId, userId, text, createdAt, editedAt, hidden
+  (moderation)
+- `Report`: id, reporterId, target (comment | photo | video) + targetId,
+  reason, status (open | hidden | dismissed)
+- `Block`: userId, blockedUserId
 
 ## Out of scope for the MVP
 
-Friends and feed, shared crag database and topo drawings, gym QR
-integrations, training plans, wearable integration.
+Topo drawings, gym QR integrations, training plans, wearable integration.
+(Crew, feed and the shared crag database are now planned: sections 4 and 7.)
