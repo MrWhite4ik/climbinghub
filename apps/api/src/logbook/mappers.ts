@@ -5,6 +5,7 @@ import {
   type GradeDto,
   type LocationDto,
   type PinDto,
+  type PlaceRefDto,
 } from '@climbinghub/shared';
 import type { Types } from 'mongoose';
 import type { Ascent } from './schemas/ascent.schema.js';
@@ -19,6 +20,31 @@ export function toLocationDto(location: Lean<Location>): LocationDto {
   return { id: String(location._id), name: location.name, type: location.type };
 }
 
+/** A place as a link (in a path or a list of children). */
+export function toPlaceRef(location: Lean<Location>): PlaceRefDto {
+  return { id: String(location._id), name: location.name, type: location.type };
+}
+
+/** A location for the location endpoints: with its parent, path and access. */
+export function toPlaceDto(
+  location: Lean<Location>,
+  path: PlaceRefDto[],
+): LocationDto {
+  return {
+    ...toLocationDto(location),
+    ...(location.parentId && { parentId: String(location.parentId) }),
+    path,
+    access: {
+      visibility: location.visibility,
+      sensitive: location.sensitive,
+      effective: {
+        visibility: location.effectiveVisibility,
+        sensitive: location.effectiveSensitive,
+      },
+    },
+  };
+}
+
 /**
  * A pin for the response. Only call it after `PinVisibilityPolicy.canSee()`
  * said yes. GeoJSON is [longitude, latitude]; the API speaks lat/lng.
@@ -29,8 +55,6 @@ export function toPinDto(pin: Pin): PinDto {
     lat,
     lng,
     ...(pin.accuracyM !== undefined && { accuracyM: pin.accuracyM }),
-    visibility: pin.visibility,
-    sensitive: pin.sensitive,
     placedAt: pin.placedAt.toISOString(),
   };
 }

@@ -53,14 +53,17 @@ describe('PinVisibilityPolicy (e2e)', () => {
       name: `${createdBy} ${visibility}${sensitive ? ' sensitive' : ''} ${metres}`,
       type: 'crag' as const,
       createdBy,
+      visibility,
+      sensitive,
+      // No places above it here, so the effective access is its own.
+      effectiveVisibility: visibility,
+      effectiveSensitive: sensitive,
       pin: {
         point: {
           type: 'Point' as const,
           coordinates: [2.6364 + metres / 73_800, 48.4465],
         },
         accuracyM: 5,
-        visibility,
-        sensitive,
         placedAt: new Date(),
       },
     };

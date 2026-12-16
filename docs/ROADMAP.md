@@ -45,7 +45,13 @@ comments).
 - [x] Map provider chosen: MapLibre + MapTiler satellite (see `DECISIONS.md`)
 - [x] Pin a location: API with `PinVisibilityPolicy` (public by default),
   satellite map, GPS averaging
-- [ ] Location hierarchy; pin by GPS, map tap or photo EXIF
+- [x] Location hierarchy: area › crag › sector › boulder/wall, inherited
+  visibility, boulders in the climb form, own icons per kind of place
+- [ ] Map markers: tidy overlapping markers (hide the smaller place's name
+  when two collide)
+- [ ] A new boulder can't be saved on its crag's spot unmoved: require a
+  move or GPS when the editor starts on the parent's pin
+- [ ] Pin from photo EXIF (with phase 4)
 - [ ] Boulder page: its pin, its problems, and (with phase 4) its photos
 - [ ] Average star rating on each climb, from climbers' own ascents (one
   rating per climber who logged it)

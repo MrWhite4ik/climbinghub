@@ -132,7 +132,12 @@ describe('Logbook API (e2e)', () => {
 
       const full = (await api().get(`/api/sessions/${session.id}`).expect(200))
         .body as SessionDto;
-      expect(full.location).toEqual(location);
+      // Sessions carry the place itself; its path and access are on /locations.
+      expect(full.location).toEqual({
+        id: location.id,
+        name: location.name,
+        type: location.type,
+      });
       expect(full.ascents.map((ascent) => ascent.climb.name)).toEqual([
         'La Marie-Rose',
         'Big Boss',

@@ -6,13 +6,14 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
-  DEFAULT_LOCATION_VISIBILITY,
+  isPinnable,
   roundCoordinate,
   type LocationDto,
   type SetPinInput,
 } from '@climbinghub/shared';
 import type { Model, Types } from 'mongoose';
-import { toLocationDto, toPinDto, type Lean } from '../mappers.js';
+import { toPinDto, type Lean } from '../mappers.js';
+import { PlacesService } from '../places/places.service.js';
 import { Location, type Pin } from '../schemas/location.schema.js';
 import { PinVisibilityPolicy } from './pin-visibility.policy.js';
 
@@ -23,19 +24,21 @@ const PINNED_LIMIT = 1000;
  * Places, moves and removes location pins, and reads locations with the
  * pin each viewer may see. Every read goes through `PinVisibilityPolicy`:
  * single locations through `canSee()`, lists through `visibleTo()` inside
- * the query.
+ * the query. Paths and access come from `PlacesService`.
  */
 @Injectable()
 export class PinService {
   constructor(
     @InjectModel(Location.name) private readonly locations: Model<Location>,
     private readonly visibility: PinVisibilityPolicy,
+    private readonly places: PlacesService,
   ) {}
 
   async findOne(viewerId: string, id: Types.ObjectId): Promise<LocationDto> {
     const location = await this.locations.findById(id).lean<Lean<Location>>();
     if (!location) throw new NotFoundException();
-    return this.present(location, viewerId);
+    const [dto] = await this.present([location], viewerId);
+    return dto!;
   }
 
   async findPinned(viewerId: string): Promise<LocationDto[]> {
@@ -44,43 +47,42 @@ export class PinService {
       .sort({ name: 1 })
       .limit(PINNED_LIMIT)
       .lean<Lean<Location>[]>();
-    return locations.map((location) => this.present(location, viewerId));
+    return this.present(locations, viewerId);
   }
 
   /**
-   * Places or moves the pin. Visibility and the sensitive flag keep their
-   * current values unless given; the accuracy always belongs to the new
-   * position (a pin placed on the map has none).
+   * Places or moves the pin. The accuracy always belongs to the new
+   * position (a pin placed on the map has none). Visibility and the
+   * sensitive flag, when given, are the place's (see `PlacesService`).
    */
   async setPin(
     userId: string,
     id: Types.ObjectId,
     input: SetPinInput,
   ): Promise<LocationDto> {
-    const current = await this.editable(userId, id);
+    await this.editable(userId, id);
     const pin: Pin = {
       point: {
         type: 'Point',
         coordinates: [roundCoordinate(input.lng), roundCoordinate(input.lat)],
       },
       ...(input.accuracyM !== undefined && { accuracyM: input.accuracyM }),
-      visibility:
-        input.visibility ??
-        current.pin?.visibility ??
-        DEFAULT_LOCATION_VISIBILITY,
-      sensitive: input.sensitive ?? current.pin?.sensitive ?? false,
       placedAt: new Date(),
     };
     // `createdBy` again in the filter: the check and the write are one step.
-    const updated = await this.locations
-      .findOneAndUpdate(
-        { _id: id, createdBy: userId },
-        { $set: { pin } },
-        { returnDocument: 'after', runValidators: true },
-      )
-      .lean<Lean<Location>>();
-    if (!updated) throw new NotFoundException();
-    return this.present(updated, userId);
+    const updated = await this.locations.updateOne(
+      { _id: id, createdBy: userId },
+      { $set: { pin } },
+      { runValidators: true },
+    );
+    if (updated.matchedCount === 0) throw new NotFoundException();
+    if (input.visibility !== undefined || input.sensitive !== undefined) {
+      await this.places.setAccess(userId, id, {
+        ...(input.visibility !== undefined && { visibility: input.visibility }),
+        ...(input.sensitive !== undefined && { sensitive: input.sensitive }),
+      });
+    }
+    return this.findOne(userId, id);
   }
 
   async removePin(userId: string, id: Types.ObjectId): Promise<void> {
@@ -91,11 +93,17 @@ export class PinService {
     );
   }
 
-  private present(location: Lean<Location>, viewerId: string): LocationDto {
-    const dto = toLocationDto(location);
-    return location.pin && this.visibility.canSee(location, viewerId)
-      ? { ...dto, pin: toPinDto(location.pin) }
-      : dto;
+  private async present(
+    locations: Lean<Location>[],
+    viewerId: string,
+  ): Promise<LocationDto[]> {
+    const dtos = await this.places.present(locations);
+    return dtos.map((dto, i) => {
+      const location = locations[i]!;
+      return location.pin && this.visibility.canSee(location, viewerId)
+        ? { ...dto, pin: toPinDto(location.pin) }
+        : dto;
+    });
   }
 
   /**
@@ -114,7 +122,7 @@ export class PinService {
         'pin: Only the climber who added this location can place its pin for now.',
       ]);
     }
-    if (location.type === 'board') {
+    if (!isPinnable(location.type)) {
       throw new BadRequestException([
         'pin: A training board has no place on the map.',
       ]);

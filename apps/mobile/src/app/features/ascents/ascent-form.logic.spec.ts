@@ -7,6 +7,7 @@ import {
   emptyAscentForm,
   formFromAscent,
   gradePreview,
+  placeKindFor,
   type AscentFormValue,
 } from './ascent-form.logic';
 
@@ -59,6 +60,18 @@ describe('ascentFormProblems', () => {
 });
 
 describe('buildCreateRequest', () => {
+  it('puts a new climb on the boulder chosen inside the session’s place', () => {
+    const value = newBoulder({ place: { id: 'boulder1', name: 'Big Roof', type: 'boulder' } });
+    expect(buildCreateRequest(value)).toMatchObject({
+      newClimb: { name: 'La Marie-Rose', discipline: 'boulder', grade: '6a', locationId: 'boulder1' },
+    });
+  });
+
+  it('leaves the place out when no boulder was chosen', () => {
+    expect(buildCreateRequest(newBoulder()).newClimb).not.toHaveProperty('locationId');
+    expect(emptyAscentForm().place).toBeNull();
+  });
+
   it('sends a new climb with only the fields that are filled in', () => {
     expect(buildCreateRequest(newBoulder({ style: 'redpoint', attempts: 3, notes: '  heel hook ' }))).toEqual({
       newClimb: { name: 'La Marie-Rose', discipline: 'boulder', grade: '6a' },
@@ -132,5 +145,12 @@ describe('gradePreview', () => {
 
   it('is empty for an unreadable grade', () => {
     expect(gradePreview('7z', 'boulder')).toBe('');
+  });
+});
+
+describe('placeKindFor', () => {
+  it('puts boulder problems on a boulder and routes on a wall', () => {
+    expect(placeKindFor('boulder')).toBe('boulder');
+    for (const discipline of ['sport', 'trad', 'top-rope'] as const) expect(placeKindFor(discipline)).toBe('wall');
   });
 });

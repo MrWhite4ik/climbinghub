@@ -48,11 +48,22 @@ const gradeText = z.string().trim().min(1, 'Enter a grade.').max(20);
 /** A local calendar date: YYYY-MM-DD. */
 export const localDateSchema = z.string().refine(isRealDate, 'Use a real date as YYYY-MM-DD.');
 
+/** A new place; `parentId` puts it inside another one (rules: `checkParent`). */
 export const createLocationSchema = z.object({
   name,
   type: z.enum(LOCATION_TYPES),
+  parentId: id.optional(),
 });
 export type CreateLocationInput = z.infer<typeof createLocationSchema>;
+
+/** Who sees where a place is. Applies to everything inside it too. */
+export const updateLocationSchema = z
+  .object({
+    visibility: z.enum(LOCATION_VISIBILITIES).optional(),
+    sensitive: z.boolean().optional(),
+  })
+  .refine((input) => input.visibility !== undefined || input.sensitive !== undefined, 'Change at least one field.');
+export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
 
 const LATITUDE = 'Latitude must be between -90 and 90.';
 const LONGITUDE = 'Longitude must be between -180 and 180.';
@@ -96,6 +107,8 @@ const newClimbSchema = z
     name,
     discipline: z.enum(DISCIPLINES),
     grade: gradeText,
+    /** Its boulder or wall, inside the session's place; the session's place when left out. */
+    locationId: id.optional(),
   })
   .transform((climb, ctx) => {
     const grade = validateGradeFor(climb.grade, familyOf(climb.discipline));

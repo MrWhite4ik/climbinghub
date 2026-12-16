@@ -23,6 +23,12 @@
       <p>{{ mapTexts.noKey }}</p>
     </div>
   </div>
+  } @else if (place() && !pinnable()) {
+  <div class="ch-page">
+    <div class="ch-card ch-empty" data-testid="no-pin">
+      <p>{{ texts.noPin }}</p>
+    </div>
+  </div>
   } @else if (place(); as current) {
   <div class="layout">
     @if (tiles(); as source) {
@@ -40,7 +46,13 @@
 
     <div class="panel">
       <div class="panel-body">
+        @if (formatPath(current.path); as path) {
+        <p class="path" data-testid="pin-path">{{ path }}</p>
+        }
         <p class="hint">{{ texts.crosshair }}</p>
+        @if (start().fromParent && parent(); as above) {
+        <p class="hint" data-testid="from-parent">{{ texts.fromParent(above.name) }}</p>
+        }
 
         <div class="gps" aria-live="polite" data-testid="gps-status">
           @if (sampling()) {
@@ -90,7 +102,16 @@
             {{ texts.sensitive }}
           </ion-toggle>
           <p class="hint">{{ texts.sensitiveHint }}</p>
+          @if (inherited(); as rule) {
+          <p class="note" data-testid="inherited">{{ texts.inherited[rule] }}</p>
+          }
         </div>
+
+        @if (canAddInside()) {
+        <ion-button expand="block" fill="outline" (click)="addInside()" data-testid="add-inside">
+          {{ texts.addInside.button }}
+        </ion-button>
+        }
       </div>
 
       <div class="actions">

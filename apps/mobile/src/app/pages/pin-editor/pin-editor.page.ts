@@ -1,6 +1,12 @@
 import { Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { LOCATION_VISIBILITIES, type LatLng, type LocationDto, type LocationVisibility } from '@climbinghub/shared';
+import {
+  LOCATION_VISIBILITIES,
+  isPinnable,
+  type LatLng,
+  type LocationDto,
+  type LocationVisibility,
+} from '@climbinghub/shared';
 import {
   AlertController,
   IonBackButton,
@@ -24,15 +30,14 @@ import { environment } from '../../../environments/environment';
 import { errorMessages } from '../../core/api-errors';
 import { LOCATION_SOURCE } from '../../core/geo/location-source';
 import { PinSampler, type SamplerState } from '../../core/geo/pin-sampler';
+import { formatPath } from '../../core/locations';
 import { LogbookApi } from '../../core/logbook-api.service';
 import { MapTilesService } from '../../core/map/map-tiles.service';
 import type { TileSource } from '../../core/map/tile-source';
 import { MapViewComponent, type AccuracyCircle, type MapPosition } from '../../features/map/map-view.component';
-import { pinRequest } from '../../features/map/pin-editor.logic';
+import { PIN_ZOOM, inheritedRestriction, pinRequest, startView } from '../../features/map/pin-editor.logic';
 import { TEXTS } from '../../texts';
 
-/** Close enough to see single boulders. */
-const PIN_ZOOM = 19;
 /** Placing a pin by hand needs at least this zoom (a few metres per screen pixel). */
 const MIN_PLACING_ZOOM = 16;
 
@@ -74,9 +79,12 @@ export class PinEditorPage {
   protected readonly texts = TEXTS.pinEditor;
   protected readonly mapTexts = TEXTS.map;
   protected readonly visibilities = LOCATION_VISIBILITIES;
+  protected readonly formatPath = formatPath;
 
   protected readonly tiles = signal<TileSource | null | undefined>(undefined);
   protected readonly place = signal<LocationDto | null>(null);
+  /** The place it sits in, for a new boulder's starting view. */
+  protected readonly parent = signal<LocationDto | null>(null);
   protected readonly loadErrors = signal<string[]>([]);
   protected readonly errors = signal<string[]>([]);
   protected readonly busy = signal(false);
@@ -106,17 +114,22 @@ export class PinEditorPage {
       !this.sampling() &&
       (this.place()?.pin !== undefined || this.gps()?.result != null || this.zoom() >= MIN_PLACING_ZOOM),
   );
+  protected readonly pinnable = computed(() => {
+    const place = this.place();
+    return place ? isPinnable(place.type) : true;
+  });
+  /** A stricter rule from a place above, which the editor explains. */
+  protected readonly inherited = computed(() => inheritedRestriction(this.place()?.access));
+  /** Crags and sectors get "Add a boulder here". */
+  protected readonly canAddInside = computed(() => ['crag', 'sector'].includes(this.place()?.type ?? ''));
   protected readonly accuracyCircle = computed<AccuracyCircle | null>(() => {
     const result = this.gps()?.result;
     if (result) return { lat: result.lat, lng: result.lng, radiusM: result.accuracyM };
     const pin = this.place()?.pin;
     return pin?.accuracyM ? { lat: pin.lat, lng: pin.lng, radiusM: pin.accuracyM } : null;
   });
-  /** The map starts on the saved pin, close up; without one, zoomed out. */
-  protected readonly start = computed(() => {
-    const pin = this.place()?.pin;
-    return pin ? { centre: { lat: pin.lat, lng: pin.lng }, zoom: PIN_ZOOM } : { centre: { lat: 46, lng: 10 }, zoom: 3 };
-  });
+  /** On the saved pin; for a new boulder, on its crag's pin; otherwise zoomed out. */
+  protected readonly start = computed(() => startView(this.place() ?? {}, this.parent()));
 
   private sampler?: PinSampler;
 
@@ -130,12 +143,15 @@ export class PinEditorPage {
     this.loadErrors.set([]);
     try {
       const place = await this.api.getLocation(this.id());
+      // Without its own pin, a place opens next to its parent's (a boulder by its crag).
+      const parent = !place.pin && place.parentId ? await this.api.getLocation(place.parentId).catch(() => null) : null;
+      this.parent.set(parent);
       this.place.set(place);
       this.centre.set(this.start().centre);
       this.zoom.set(this.start().zoom);
-      if (place.pin) {
-        this.visibility.set(place.pin.visibility);
-        this.sensitive.set(place.pin.sensitive);
+      if (place.access) {
+        this.visibility.set(place.access.visibility);
+        this.sensitive.set(place.access.sensitive);
       }
     } catch (error) {
       this.loadErrors.set(errorMessages(error));
@@ -182,6 +198,38 @@ export class PinEditorPage {
       this.errors.set(errorMessages(error));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Adds a boulder or wall inside this crag or sector, then opens its pin. */
+  protected async addInside(): Promise<void> {
+    const texts = this.texts.addInside;
+    const alert = await this.alerts.create({
+      header: texts.title,
+      inputs: [
+        {
+          name: 'name',
+          type: 'text',
+          placeholder: texts.placeholder,
+          attributes: { 'data-testid': 'add-inside-name' },
+        },
+      ],
+      buttons: [
+        { text: texts.cancel, role: 'cancel' },
+        { text: texts.wall, role: 'wall' },
+        { text: texts.boulder, role: 'boulder' },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss<{ values: { name?: string } }>();
+    const name = data?.values?.name?.trim();
+    if ((role !== 'boulder' && role !== 'wall') || !name) return;
+    this.errors.set([]);
+    try {
+      const created = await this.api.createLocation({ name, type: role, parentId: this.id() });
+      await this.router.navigate(['/tabs/map/pin', created.id]);
+    } catch (error) {
+      this.errors.set(errorMessages(error));
     }
   }
 

@@ -75,13 +75,8 @@ describe('Pins API (e2e)', () => {
       expect(placed).toMatchObject({
         id: crag.id,
         name: 'Bas Cuvier',
-        pin: {
-          lat: 48.4465123,
-          lng: 2.6364988,
-          accuracyM: 4.2,
-          visibility: 'public',
-          sensitive: false,
-        },
+        pin: { lat: 48.4465123, lng: 2.6364988, accuracyM: 4.2 },
+        access: { visibility: 'public', sensitive: false },
       });
       expect(Date.parse(placed.pin!.placedAt)).not.toBeNaN();
     });
@@ -107,9 +102,8 @@ describe('Pins API (e2e)', () => {
         sensitive: true,
       });
       const moved = await pin(crag.id, { lat: 48.5, lng: 2.7 });
-      expect(moved.pin).toMatchObject({
-        lat: 48.5,
-        lng: 2.7,
+      expect(moved.pin).toMatchObject({ lat: 48.5, lng: 2.7 });
+      expect(moved.access).toMatchObject({
         visibility: 'private',
         sensitive: true,
       });
@@ -258,7 +252,8 @@ describe('Pins API (e2e)', () => {
     await pin(crag.id, { lat: 48.4, lng: 2.6 });
     const res = await api().get('/api/locations?q=cuvier').expect(200);
     expect(res.body).toEqual([
-      { id: crag.id, name: 'Bas Cuvier', type: 'crag' },
+      expect.objectContaining({ id: crag.id, name: 'Bas Cuvier', path: [] }),
     ]);
+    expect(res.body[0]).not.toHaveProperty('pin');
   });
 });

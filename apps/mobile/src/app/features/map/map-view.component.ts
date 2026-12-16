@@ -9,7 +9,7 @@ import {
   type ElementRef,
   type OnDestroy,
 } from '@angular/core';
-import { circlePolygon, type LatLng } from '@climbinghub/shared';
+import { circlePolygon, type LatLng, type LocationType } from '@climbinghub/shared';
 import type { FeatureCollection } from 'geojson';
 import {
   LngLatBounds,
@@ -22,6 +22,7 @@ import {
 } from 'maplibre-gl';
 
 import type { TileSource } from '../../core/map/tile-source';
+import { PLACE_ICONS } from '../../core/place-icons';
 
 // MapLibre's worker is copied into the assets before start and build
 // (apps/mobile/scripts/copy-maplibre-worker.mjs).
@@ -30,6 +31,7 @@ setWorkerUrl('assets/maplibre/maplibre-gl-worker.mjs');
 export interface MapMarker {
   id: string;
   name: string;
+  type: LocationType;
   lat: number;
   lng: number;
 }
@@ -47,6 +49,17 @@ export interface AccuracyCircle {
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+/** Bigger badges for bigger places, so the hierarchy shows on the map. */
+const MARKER_SIZE: Record<LocationType, 'large' | 'medium' | 'small'> = {
+  area: 'large',
+  crag: 'large',
+  gym: 'large',
+  board: 'large',
+  sector: 'medium',
+  boulder: 'small',
+  wall: 'small',
+};
 
 /**
  * A satellite map. The only component that talks to MapLibre.
@@ -203,12 +216,19 @@ export class MapViewComponent implements OnDestroy {
       // A real button: reachable with the keyboard and named for screen readers.
       const element = document.createElement('button');
       element.type = 'button';
-      element.className = 'ch-map-marker';
+      element.className = `ch-map-marker ch-map-marker--${MARKER_SIZE[place.type]}`;
       element.setAttribute('aria-label', label(place.name));
       element.dataset['testid'] = `marker-${place.id}`;
+      element.dataset['type'] = place.type;
       const name = document.createElement('span');
+      name.className = 'name';
       name.textContent = place.name;
-      element.append(name);
+      // The place's own icon in a badge; our SVG strings, not user input.
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = PLACE_ICONS[place.type];
+      element.append(name, badge);
       element.addEventListener('click', (event) => {
         event.stopPropagation();
         this.markerSelected.emit(place.id);

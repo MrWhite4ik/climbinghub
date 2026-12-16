@@ -7,6 +7,7 @@ import {
   createSessionSchema,
   sessionRangeSchema,
   setPinSchema,
+  updateLocationSchema,
   updateAscentSchema,
   updateSessionSchema,
   validateGradeFor,
@@ -28,6 +29,36 @@ describe('createLocationSchema', () => {
 
   it('rejects an empty name and an unknown type', () => {
     expect(problems(createLocationSchema, { name: '  ', type: 'beach' })).toHaveLength(2);
+  });
+});
+
+describe('createLocationSchema with a parent', () => {
+  it('accepts a boulder inside a crag', () => {
+    expect(createLocationSchema.parse({ name: ' Big Roof ', type: 'boulder', parentId: 'crag1' })).toEqual({
+      name: 'Big Roof',
+      type: 'boulder',
+      parentId: 'crag1',
+    });
+  });
+
+  it('knows every kind of place', () => {
+    for (const type of ['area', 'crag', 'sector', 'boulder', 'wall', 'gym', 'board']) {
+      expect(problems(createLocationSchema, { name: 'x', type })).toEqual([]);
+    }
+  });
+});
+
+describe('updateLocationSchema', () => {
+  it('changes who sees where a place is, and the sensitive flag', () => {
+    expect(updateLocationSchema.parse({ visibility: 'private', sensitive: true })).toEqual({
+      visibility: 'private',
+      sensitive: true,
+    });
+  });
+
+  it('needs at least one change and knows the visibilities', () => {
+    expect(problems(updateLocationSchema, {})).toEqual([': Change at least one field.']);
+    expect(problems(updateLocationSchema, { visibility: 'friends' })).toHaveLength(1);
   });
 });
 
@@ -107,6 +138,11 @@ describe('createAscentSchema', () => {
   it('accepts a new climb and reads its grade', () => {
     const ascent = createAscentSchema.parse({ newClimb: newBoulder, style: 'redpoint', attempts: 3 });
     expect(ascent).toEqual({ newClimb: { ...newBoulder, grade: '6A' }, style: 'redpoint', attempts: 3 });
+  });
+
+  it('puts a new climb on a boulder inside the session’s place', () => {
+    const ascent = createAscentSchema.parse({ newClimb: { ...newBoulder, locationId: 'boulder1' }, style: 'flash' });
+    expect(ascent.newClimb).toEqual({ ...newBoulder, grade: '6A', locationId: 'boulder1' });
   });
 
   it('accepts an existing climb by id', () => {

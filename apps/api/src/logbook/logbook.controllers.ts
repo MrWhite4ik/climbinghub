@@ -18,6 +18,7 @@ import {
   localDateSchema,
   sessionRangeSchema,
   updateAscentSchema,
+  updateLocationSchema,
   updateSessionSchema,
   type AscentDto,
   type ClimbDto,
@@ -33,12 +34,14 @@ import {
   type SessionListItemDto,
   type SessionRangeInput,
   type UpdateAscentInput,
+  type UpdateLocationInput,
   type UpdateSessionInput,
 } from '@climbinghub/shared';
 import type { Types } from 'mongoose';
 import { CurrentUserId } from '../common/current-user.js';
 import { ObjectIdPipe } from '../common/object-id.pipe.js';
 import { LogbookService } from './logbook.service.js';
+import { PlacesService } from './places/places.service.js';
 
 /** `?q=` as a single string; repeated or missing values count as no search. */
 function searchText(q: unknown): string | undefined {
@@ -47,19 +50,43 @@ function searchText(q: unknown): string | undefined {
 
 @Controller('locations')
 export class LocationsController {
-  constructor(private readonly logbook: LogbookService) {}
+  constructor(
+    private readonly logbook: LogbookService,
+    private readonly places: PlacesService,
+  ) {}
 
   @Post()
   create(
     @CurrentUserId() userId: string,
     @Body({ schema: createLocationSchema }) body: CreateLocationInput,
   ): Promise<LocationDto> {
-    return this.logbook.createLocation(userId, body);
+    return this.places.create(userId, body);
   }
 
+  /** `?q=` searches by name; `?within=` keeps the places inside one place. */
   @Get()
-  find(@Query('q') q?: unknown): Promise<LocationDto[]> {
-    return this.logbook.findLocations(searchText(q));
+  find(
+    @Query('q') q?: unknown,
+    @Query('within') within?: unknown,
+  ): Promise<LocationDto[]> {
+    return this.places.search(searchText(q), searchText(within));
+  }
+
+  /** Who may see where a place is; everything inside it follows. */
+  @Patch(':id')
+  setAccess(
+    @CurrentUserId() userId: string,
+    @Param('id', ObjectIdPipe) id: Types.ObjectId,
+    @Body({ schema: updateLocationSchema }) body: UpdateLocationInput,
+  ): Promise<LocationDto> {
+    return this.places.setAccess(userId, id, body);
+  }
+
+  @Get(':id/children')
+  children(
+    @Param('id', ObjectIdPipe) id: Types.ObjectId,
+  ): Promise<LocationDto[]> {
+    return this.places.children(id);
   }
 
   @Get(':id/climbs')

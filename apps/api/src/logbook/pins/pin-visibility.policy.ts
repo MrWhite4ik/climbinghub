@@ -16,22 +16,26 @@ import type { Location } from '../schemas/location.schema.js';
  *   hidden pins never take part. Filtering afterwards is not enough: the
  *   order of a distance search would still give hidden pins away.
  *
- * Both forms fail closed: a pin without an explicit `public` visibility and
- * `sensitive: false` counts as hidden. The e2e test
+ * Both read the place's effective access (inherited from the places above
+ * it, see `PlacesService`) and fail closed: a place without an explicit
+ * effective `public` visibility and `sensitive: false` counts as hidden. The e2e test
  * `test/pin-visibility.e2e-spec.ts` checks that the two forms agree.
  */
 @Injectable()
 export class PinVisibilityPolicy {
   canSee(
-    location: Pick<Location, 'createdBy' | 'pin'>,
+    location: Pick<
+      Location,
+      'createdBy' | 'pin' | 'effectiveVisibility' | 'effectiveSensitive'
+    >,
     viewerId: string | undefined,
   ): boolean {
     if (!location.pin) return false;
     return canSeeCoordinates(
       {
         createdBy: location.createdBy,
-        visibility: location.pin.visibility,
-        sensitive: location.pin.sensitive,
+        visibility: location.effectiveVisibility,
+        sensitive: location.effectiveSensitive,
       },
       viewerId,
     );
@@ -41,8 +45,8 @@ export class PinVisibilityPolicy {
   visibleTo(viewerId: string | undefined): QueryFilter<Location> {
     const pinned = { pin: { $exists: true } };
     const publicPin = {
-      'pin.visibility': 'public',
-      'pin.sensitive': false,
+      effectiveVisibility: 'public',
+      effectiveSensitive: false,
     } as const;
     if (viewerId === undefined) return { ...pinned, ...publicPin };
     return { ...pinned, $or: [{ createdBy: viewerId }, publicPin] };
