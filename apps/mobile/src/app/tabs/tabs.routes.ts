@@ -28,6 +28,10 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/map/map.page').then((m) => m.MapPage),
       },
       {
+        path: 'map/pin/:id',
+        loadComponent: () => import('../pages/pin-editor/pin-editor.page').then((m) => m.PinEditorPage),
+      },
+      {
         path: 'profile',
         loadComponent: () => import('../pages/profile/profile.page').then((m) => m.ProfilePage),
       },

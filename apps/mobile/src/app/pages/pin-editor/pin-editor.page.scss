@@ -1,0 +1,87 @@
+/* Map on top, controls below; side by side on wide screens. */
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.map {
+  flex: 1 1 auto;
+  min-height: 45%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  max-height: 55%;
+  background: var(--ch-surface);
+  border-top: 1px solid var(--ch-border);
+}
+
+/* The choices scroll; Save and Remove stay in view below them. */
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--ch-space-4);
+}
+
+.actions {
+  flex: 0 0 auto;
+  padding: 0 var(--ch-space-4) var(--ch-space-3);
+  border-top: 1px solid var(--ch-border);
+}
+
+@media (min-width: 900px) {
+  .layout {
+    flex-direction: row;
+  }
+  .panel {
+    width: 380px;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--ch-border);
+  }
+}
+
+.field {
+  margin-top: var(--ch-space-5);
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--ch-space-2);
+  font-size: var(--ch-text-sm);
+  font-weight: 600;
+}
+
+.gps-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  font-size: var(--ch-text-sm);
+}
+
+.hint,
+.status,
+.error {
+  margin: var(--ch-space-2) 0 0;
+  font-size: var(--ch-text-sm);
+}
+
+.hint {
+  color: var(--ch-text-muted);
+}
+
+.status {
+  font-weight: 600;
+}
+
+.error {
+  color: var(--ion-color-danger);
+}
+
+ion-button[expand='block'] {
+  margin-top: var(--ch-space-3);
+}

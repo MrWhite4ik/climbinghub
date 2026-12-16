@@ -1,19 +1,111 @@
-import { Component } from '@angular/core';
-import { IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import type { LocationDto } from '@climbinghub/shared';
+import {
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonFab,
+  IonFabButton,
+  IonHeader,
+  IonIcon,
+  IonModal,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { mapOutline } from 'ionicons/icons';
+import { add, keyOutline, locationOutline } from 'ionicons/icons';
 
+import { errorMessages } from '../../core/api-errors';
+import { LogbookApi } from '../../core/logbook-api.service';
+import { MapTilesService } from '../../core/map/map-tiles.service';
+import type { TileSource } from '../../core/map/tile-source';
+import { LocationPickerComponent } from '../../features/locations/location-picker.component';
+import { MapViewComponent, type MapMarker } from '../../features/map/map-view.component';
 import { TEXTS } from '../../texts';
 
+/** Every pinned place the climber may see, on satellite imagery. */
 @Component({
   selector: 'app-map',
   templateUrl: 'map.page.html',
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonIcon],
+  styleUrl: 'map.page.scss',
+  imports: [
+    IonButton,
+    IonButtons,
+    IonContent,
+    IonFab,
+    IonFabButton,
+    IonHeader,
+    IonIcon,
+    IonModal,
+    IonTitle,
+    IonToolbar,
+    LocationPickerComponent,
+    MapViewComponent,
+  ],
 })
 export class MapPage {
+  private readonly api = inject(LogbookApi);
+  private readonly router = inject(Router);
+  private readonly mapTiles = inject(MapTilesService);
+  private readonly mapView = viewChild(MapViewComponent);
   protected readonly texts = TEXTS.map;
+  /** host:port, the format MapTiler's allowed origins use. */
+  protected readonly origin = globalThis.location?.host ?? '';
+
+  /** undefined while loading, null when no MapTiler key is set up. */
+  protected readonly tiles = signal<TileSource | null | undefined>(undefined);
+  protected readonly places = signal<LocationDto[] | null>(null);
+  protected readonly errors = signal<string[]>([]);
+  protected readonly tilesFailed = signal(false);
+  protected readonly choosing = signal(false);
+  /** The place picked in the picker, opened once the picker has closed. */
+  private picked?: string;
+  protected readonly markers = computed<MapMarker[]>(() =>
+    (this.places() ?? []).flatMap((place) =>
+      place.pin ? [{ id: place.id, name: place.name, lat: place.pin.lat, lng: place.pin.lng }] : [],
+    ),
+  );
 
   constructor() {
-    addIcons({ mapOutline });
+    addIcons({ add, keyOutline, locationOutline });
+    void this.mapTiles.source().then((tiles) => this.tiles.set(tiles));
+  }
+
+  /** Reloads every time the tab opens, so a pin saved a moment ago shows up. */
+  ionViewWillEnter(): void {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.errors.set([]);
+    try {
+      this.places.set(await this.api.pinnedLocations());
+      // The map may still be starting; it fits once it exists.
+      setTimeout(() => this.mapView()?.fitTo(this.markers()));
+    } catch (error) {
+      this.errors.set(errorMessages(error));
+    }
+  }
+
+  protected open(id: string): void {
+    void this.router.navigate(['/tabs/map/pin', id]);
+  }
+
+  protected pick(place: LocationDto): void {
+    this.picked = place.id;
+    this.choosing.set(false);
+  }
+
+  /**
+   * Opens the picked place only after the picker has fully closed: navigating
+   * while it is still closing leaves it stuck over the next page, because
+   * this page stops updating once it is left.
+   */
+  protected pickerClosed(): void {
+    this.choosing.set(false);
+    const id = this.picked;
+    this.picked = undefined;
+    if (id) this.open(id);
   }
 }

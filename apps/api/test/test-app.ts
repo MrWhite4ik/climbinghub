@@ -28,6 +28,12 @@ export async function startApp(
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app, config);
   await app.init();
+  // Mongoose builds indexes in the background; wait, so tests that need one
+  // (unique keys, distance searches) never run before it exists.
+  const connection = app.get<Connection>(getConnectionToken());
+  await Promise.all(
+    Object.values(connection.models).map((model) => model.init()),
+  );
   return app;
 }
 

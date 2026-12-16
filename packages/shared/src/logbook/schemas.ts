@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseGrade, type GradeError, type GradeFamily } from '../grades/grades.js';
 import { ASCENT_STYLES, DISCIPLINES, familyOf, isSend, LOCATION_TYPES, type AscentStyle } from './model.js';
+import { LOCATION_VISIBILITIES } from '../locations/visibility.js';
 
 /**
  * Validation for everything the app sends to the API. The API validates every
@@ -52,6 +53,24 @@ export const createLocationSchema = z.object({
   type: z.enum(LOCATION_TYPES),
 });
 export type CreateLocationInput = z.infer<typeof createLocationSchema>;
+
+const LATITUDE = 'Latitude must be between -90 and 90.';
+const LONGITUDE = 'Longitude must be between -180 and 180.';
+const ACCURACY = 'Accuracy must be more than 0 and at most 10000 m.';
+
+/**
+ * Sets or moves a location's pin. `accuracyM` comes from GPS; a pin placed
+ * on the map has none. Visibility and the sensitive flag keep their current
+ * values when left out (a new pin is public).
+ */
+export const setPinSchema = z.object({
+  lat: z.number({ error: LATITUDE }).min(-90, LATITUDE).max(90, LATITUDE),
+  lng: z.number({ error: LONGITUDE }).min(-180, LONGITUDE).max(180, LONGITUDE),
+  accuracyM: z.number({ error: ACCURACY }).gt(0, ACCURACY).max(10_000, ACCURACY).optional(),
+  visibility: z.enum(LOCATION_VISIBILITIES).optional(),
+  sensitive: z.boolean().optional(),
+});
+export type SetPinInput = z.infer<typeof setPinSchema>;
 
 export const createSessionSchema = z.object({
   date: localDateSchema,

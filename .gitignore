@@ -12,6 +12,10 @@ playwright-report/
 .env
 .env.*
 !.env.example
+# Local app settings such as the MapTiler key (example: apps/mobile/config.local.example.json)
+apps/mobile/src/assets/config.local.json
+# Copied from node_modules before start and build (apps/mobile/scripts/copy-maplibre-worker.mjs)
+apps/mobile/src/assets/maplibre/
 
 # Native build output (Capacitor)
 android/app/build/

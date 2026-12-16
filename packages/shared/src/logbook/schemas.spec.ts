@@ -6,6 +6,7 @@ import {
   createLocationSchema,
   createSessionSchema,
   sessionRangeSchema,
+  setPinSchema,
   updateAscentSchema,
   updateSessionSchema,
   validateGradeFor,
@@ -27,6 +28,46 @@ describe('createLocationSchema', () => {
 
   it('rejects an empty name and an unknown type', () => {
     expect(problems(createLocationSchema, { name: '  ', type: 'beach' })).toHaveLength(2);
+  });
+});
+
+describe('setPinSchema', () => {
+  it('accepts a GPS pin with its accuracy', () => {
+    expect(setPinSchema.parse({ lat: 48.4465, lng: 2.6364, accuracyM: 4.5 })).toEqual({
+      lat: 48.4465,
+      lng: 2.6364,
+      accuracyM: 4.5,
+    });
+  });
+
+  it('accepts a pin placed on the map, without an accuracy', () => {
+    expect(setPinSchema.parse({ lat: -17, lng: -180 })).toEqual({ lat: -17, lng: -180 });
+  });
+
+  it('accepts visibility and the sensitive-access flag', () => {
+    expect(setPinSchema.parse({ lat: 0, lng: 0, visibility: 'public', sensitive: true })).toEqual({
+      lat: 0,
+      lng: 0,
+      visibility: 'public',
+      sensitive: true,
+    });
+  });
+
+  it('rejects coordinates outside the globe', () => {
+    expect(problems(setPinSchema, { lat: 90.1, lng: 0 })).toEqual(['lat: Latitude must be between -90 and 90.']);
+    expect(problems(setPinSchema, { lat: 0, lng: -180.1 })).toEqual(['lng: Longitude must be between -180 and 180.']);
+    expect(problems(setPinSchema, { lat: '48', lng: Number.NaN })).toHaveLength(2);
+  });
+
+  it('rejects an accuracy that is not a positive distance up to 10 km', () => {
+    expect(problems(setPinSchema, { lat: 0, lng: 0, accuracyM: 0 })).toEqual([
+      'accuracyM: Accuracy must be more than 0 and at most 10000 m.',
+    ]);
+    expect(problems(setPinSchema, { lat: 0, lng: 0, accuracyM: 10_001 })).toHaveLength(1);
+  });
+
+  it('rejects an unknown visibility', () => {
+    expect(problems(setPinSchema, { lat: 0, lng: 0, visibility: 'everyone' })).toHaveLength(1);
   });
 });
 
