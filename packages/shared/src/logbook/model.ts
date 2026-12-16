@@ -3,8 +3,12 @@ import type { GradeFamily, GradeSystem } from '../grades/grades.js';
 import type { SessionSummary } from './summary.js';
 import type { LocationVisibility } from '../locations/visibility.js';
 
-/** `board`: a training board such as a Kilter Board (climbs there have an angle). */
-export const LOCATION_TYPES = ['crag', 'gym', 'board'] as const;
+/**
+ * Kinds of place. Outdoors they nest: area › crag › sector › boulder or wall
+ * (rules: `checkParent`). `board`: a training board such as a Kilter Board
+ * (climbs there have an angle).
+ */
+export const LOCATION_TYPES = ['area', 'crag', 'sector', 'boulder', 'wall', 'gym', 'board'] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
 
 export const DISCIPLINES = ['boulder', 'sport', 'trad', 'top-rope'] as const;
@@ -24,9 +28,9 @@ export function isSend(style: AscentStyle): boolean {
   return style !== 'attempt';
 }
 
-/** Crags are outdoor; gyms and training boards are indoor. */
+/** Gyms and training boards are indoor; every other kind of place is outdoor. */
 export function settingFor(type: LocationType): Setting {
-  return type === 'crag' ? 'outdoor' : 'indoor';
+  return type === 'gym' || type === 'board' ? 'indoor' : 'outdoor';
 }
 
 // Shapes the API sends to the app.
@@ -43,16 +47,34 @@ export interface PinDto {
   lng: number;
   /** Radius in metres at 95% confidence; absent for a pin placed on the map. */
   accuracyM?: number;
-  visibility: LocationVisibility;
-  sensitive: boolean;
   /** ISO date-time the pin was placed or last moved. */
   placedAt: string;
+}
+
+/** A place as a link: in a path, or a list of children. */
+export interface PlaceRefDto {
+  id: string;
+  name: string;
+  type: LocationType;
+}
+
+/** Who may see where a place is: its own choice, and the result after the places above it. */
+export interface LocationAccessDto {
+  visibility: LocationVisibility;
+  sensitive: boolean;
+  /** The most restrictive of this place and every place above it. */
+  effective: { visibility: LocationVisibility; sensitive: boolean };
 }
 
 export interface LocationDto {
   id: string;
   name: string;
   type: LocationType;
+  parentId?: string;
+  /** The places above it, top first: Imereti › Chiatura › Sector A. */
+  path?: PlaceRefDto[];
+  /** Present on location endpoints; sessions leave it out. */
+  access?: LocationAccessDto;
   /**
    * Only present when the viewer may see the coordinates
    * (`canSeeCoordinates`). Search results and sessions leave it out.

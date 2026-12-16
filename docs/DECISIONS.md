@@ -40,7 +40,8 @@
   the data model.
 - **Locations are name-only until the maps** (2026-12-10). A location is
   a name and a type (crag or gym); coordinates are added in phase 5, so
-  existing locations get pinned rather than re-entered.
+  existing locations get pinned rather than re-entered. (Types and
+  nesting: see "Location hierarchy".)
 - **Climb identity** (2026-12-10). A climb is unique by location +
   discipline + name, ignoring case and extra spaces (enforced by a unique
   index). Logging a "new" climb that already exists reuses it and keeps its
@@ -188,6 +189,29 @@
   climber with a GOAT send gets a red name. Tiers use the climb's grade as
   shown (the consensus once there is one), never the climber's own vote,
   so nobody turns red by logging their own 8A.
+- **Location hierarchy** (2026-12-16). Area → Crag → (Sector) →
+  Boulder/Wall, plus top-level Gym and Board. Allowed parents are one
+  table in `packages/shared`: an area sits under nothing or an area; a
+  crag under nothing or an area; a sector under a crag; a boulder or wall
+  under a crag or sector; gyms and boards at the top. At most 6 levels.
+  Names are unique among siblings (case and spaces ignored), not at the
+  top level. Stored as an **array of ancestors** (`parentId` +
+  `ancestors`, root first), so a whole subtree is one indexed query.
+  - Sessions are at a venue (area, crag, sector, gym, board). A climb
+    belongs to its boulder or wall when known, otherwise its crag or
+    sector, and may be logged in any session at that place or above it.
+    Climb identity stays place + discipline + name. Picking the boulder is
+    optional when logging.
+  - Visibility and the sensitive flag belong to the place, not its pin,
+    and are inherited: the most restrictive of the place and its
+    ancestors wins (private > crew > public; sensitive if any is). Stored
+    as effective values on each place, refreshed for the subtree when an
+    ancestor changes, so `PinVisibilityPolicy` stays one indexed filter.
+  - Any type but `board` can be pinned; a new boulder's pin editor opens
+    on its parent's pin. Each type gets its own icon (our own simple SVGs)
+    in lists and map markers.
+  - Later: moving a place to another parent, moving a climb from its crag
+    onto a boulder.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.

@@ -87,7 +87,12 @@ day. Splitting the two is what makes consensus grades possible (3.1).
 
 ## 4. Locations and maps
 
-- Hierarchy: Area → Crag/Sector → Boulder/Wall → Problem/Route.
+- Hierarchy: Area → Crag → Sector (optional) → Boulder/Wall → Problem/Route,
+  plus Gyms and Boards on their own. Each kind of place has its own icon in
+  lists and on the map (a boulder looks like a boulder, a board like a
+  board). Rules: `docs/DECISIONS.md` "Location hierarchy".
+- Logging at a crag, a climb can be put on its boulder (optional): pick or
+  create the boulder inside the crag.
 - Place a pin by device GPS, by tapping the map, or from photo EXIF. Pins can
   be dragged by hand; show the GPS accuracy radius.
 - Layers: satellite (needed to spot single boulders), terrain/topo, standard.
@@ -356,9 +361,10 @@ Rules:
 - `FistBump`: userId, target (session | ascent) + targetId, createdAt
 - `Achievement`: userId, badgeId, earnedAt (badge definitions live in code,
   in `packages/shared`, not in the database)
-- `Location`: id, parentId, type (area | crag | sector | boulder | wall | gym | board),
-  name, pin (GeoJSON point, accuracy (m), visibility: public | crew |
-  private, sensitive flag, placedAt)
+- `Location`: id, parentId, ancestors (root first), type (area | crag |
+  sector | boulder | wall | gym | board), name, visibility (public | crew |
+  private) and sensitive flag, their effective values (inherited from the
+  ancestors), pin (GeoJSON point, accuracy (m), placedAt)
 - `Session`: id, userId, date (local), timezone, locationId, duration,
   conditions, notes
 - `Climb` (shared): id, locationId, name, discipline, setting, angle

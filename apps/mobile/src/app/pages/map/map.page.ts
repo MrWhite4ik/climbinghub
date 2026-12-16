@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import type { LocationDto } from '@climbinghub/shared';
+import { LOCATION_TYPES, isPinnable, type LocationDto, type LocationType } from '@climbinghub/shared';
 import {
   IonButton,
   IonButtons,
@@ -50,6 +50,9 @@ export class MapPage {
   private readonly mapTiles = inject(MapTilesService);
   private readonly mapView = viewChild(MapViewComponent);
   protected readonly texts = TEXTS.map;
+  /** Everything with a spot on the map; training boards have none. */
+  protected readonly pinnableTypes = LOCATION_TYPES.filter(isPinnable);
+  protected readonly createTypes: readonly LocationType[] = ['crag', 'area', 'gym'];
   /** host:port, the format MapTiler's allowed origins use. */
   protected readonly origin = globalThis.location?.host ?? '';
 
@@ -63,7 +66,7 @@ export class MapPage {
   private picked?: string;
   protected readonly markers = computed<MapMarker[]>(() =>
     (this.places() ?? []).flatMap((place) =>
-      place.pin ? [{ id: place.id, name: place.name, lat: place.pin.lat, lng: place.pin.lng }] : [],
+      place.pin ? [{ id: place.id, name: place.name, type: place.type, lat: place.pin.lat, lng: place.pin.lng }] : [],
     ),
   );
 

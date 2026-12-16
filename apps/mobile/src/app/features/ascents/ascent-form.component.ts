@@ -10,6 +10,8 @@ import {
   type AscentStyle,
   type ClimbDto,
   type Discipline,
+  type LocationDto,
+  type LocationType,
   type UpdateAscentInput,
 } from '@climbinghub/shared';
 import {
@@ -36,9 +38,10 @@ import { addOutline, removeOutline, star, starOutline, trashOutline } from 'ioni
 import { catchError, debounceTime, from, of, switchMap } from 'rxjs';
 
 import { GradeDisplayService } from '../../core/grade-display.service';
-import { climbLabel } from '../../core/locations';
+import { climbLabel, locationIcon } from '../../core/locations';
 import { LogbookApi, type AscentRequest } from '../../core/logbook-api.service';
 import { TEXTS } from '../../texts';
+import { LocationPickerComponent } from '../locations/location-picker.component';
 
 import {
   ascentFormProblems,
@@ -48,6 +51,7 @@ import {
   emptyAscentForm,
   formFromAscent,
   gradePreview,
+  placeKindFor,
   type AscentField,
   type AscentFormValue,
 } from './ascent-form.logic';
@@ -78,12 +82,16 @@ export type AscentSave =
     IonTextarea,
     IonTitle,
     IonToolbar,
+    LocationPickerComponent,
   ],
   templateUrl: 'ascent-form.component.html',
 })
 export class AscentFormComponent implements OnInit {
   protected readonly climbLabel = climbLabel;
+  protected readonly locationIcon = locationIcon;
   readonly locationId = input.required<string>();
+  /** The session's kind of place: outdoors, a new climb can go on one of its boulders. */
+  readonly locationType = input<LocationType | null>(null);
   /** The ascent to edit; `null` to add a new one. */
   readonly ascent = input<AscentDto | null>(null);
   readonly busy = input(false);
@@ -106,6 +114,15 @@ export class AscentFormComponent implements OnInit {
   protected readonly chosenClimb = signal<ClimbDto | null>(null);
 
   protected readonly editing = computed(() => this.ascent() !== null);
+  /** Boulder problems on a boulder, routes on a wall. */
+  protected readonly placeKind = computed(() => placeKindFor(this.value().discipline));
+  /** A new climb at an area, crag or sector can be put on its boulder or wall. */
+  protected readonly canChoosePlace = computed(
+    () => !this.editing() && ['area', 'crag', 'sector'].includes(this.locationType() ?? ''),
+  );
+  protected readonly choosingPlace = signal(false);
+  protected readonly placeTypes: readonly LocationType[] = ['sector', 'boulder', 'wall'];
+  protected readonly createPlaceTypes = computed<readonly LocationType[]>(() => [this.placeKind()]);
   protected readonly problems = computed(() => ascentFormProblems(this.value()));
   protected readonly discipline = computed(() => disciplineOf(this.value()));
   protected readonly styles = computed(() =>
@@ -171,6 +188,11 @@ export class AscentFormComponent implements OnInit {
       ...((next === 'flash' || next === 'onsight') && { attempts: 1 }),
       ...(next === 'attempt' && { suggestedGrade: '' }),
     });
+  }
+
+  protected pickPlace(place: LocationDto): void {
+    this.patch({ place: { id: place.id, name: place.name, type: place.type } });
+    this.choosingPlace.set(false);
   }
 
   protected chooseClimb(climb: ClimbDto): void {

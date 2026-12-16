@@ -293,8 +293,8 @@ ion-button {
 
 /* ---- Map ----------------------------------------------------------------- */
 
-/* A pinned place on the map: a dot with its name (MapLibre puts it outside
-   any component, so the style lives here). The marker's bottom is the spot. */
+/* A pinned place on the map: its name above its icon badge (MapLibre puts
+   it outside any component, so the style lives here). */
 .ch-map-marker {
   display: flex;
   flex-direction: column;
@@ -307,7 +307,7 @@ ion-button {
   font: inherit;
 }
 
-.ch-map-marker span {
+.ch-map-marker .name {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgb(16 24 40 / 78%);
@@ -317,18 +317,36 @@ ion-button {
   white-space: nowrap;
 }
 
-.ch-map-marker::after {
-  content: '';
-  width: 14px;
-  height: 14px;
+/* The place's icon in a round badge; its centre sits on the spot. */
+.ch-map-marker .badge {
+  --size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--ion-color-primary);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
-  transform: translateY(7px); /* the dot's centre sits on the pin */
+  color: #fff;
+  transform: translateY(calc(var(--size) / 2));
 }
 
-.ch-map-marker:focus-visible span {
+.ch-map-marker .badge svg {
+  width: 60%;
+  height: 60%;
+}
+
+.ch-map-marker--medium .badge {
+  --size: 28px;
+}
+
+.ch-map-marker--large .badge {
+  --size: 32px;
+}
+
+.ch-map-marker:focus-visible .name {
   outline: 2px solid var(--ion-color-primary);
   outline-offset: 2px;
 }

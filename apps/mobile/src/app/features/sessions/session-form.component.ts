@@ -1,7 +1,7 @@
 import type { OnInit } from '@angular/core';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { LocationDto } from '@climbinghub/shared';
+import { LOCATION_TYPES, isVenue, type LocationDto } from '@climbinghub/shared';
 import {
   IonButton,
   IonDatetime,
@@ -98,7 +98,7 @@ export interface SessionFormValue {
           }
         </ion-item>
         @if (!location()) {
-          <app-location-picker (picked)="location.set($event)" />
+          <app-location-picker [types]="venueTypes" (picked)="location.set($event)" />
         }
         @if (locationLocked()) {
           <ion-item lines="none"
@@ -152,6 +152,8 @@ export interface SessionFormValue {
 })
 export class SessionFormComponent implements OnInit {
   protected readonly locationIcon = locationIcon;
+  /** A session is at a venue, not on a single boulder or wall. */
+  protected readonly venueTypes = LOCATION_TYPES.filter(isVenue);
   readonly initial = input<SessionFormValue | null>(null);
   readonly locationLocked = input(false);
   readonly submitLabel = input<string>(TEXTS.session.save);

@@ -10,3 +10,4 @@ export * from './heatmap/grid.js';
 export * from './imports/kilter.js';
 export * from './locations/geo.js';
 export * from './locations/visibility.js';
+export * from './locations/hierarchy.js';

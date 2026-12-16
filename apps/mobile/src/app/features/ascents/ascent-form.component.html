@@ -64,6 +64,36 @@
             }
           </ion-segment>
 
+          @if (canChoosePlace()) {
+            <ion-label class="field-label">{{ texts.place[placeKind()] }}</ion-label>
+            @if (value().place; as place) {
+              <ion-item lines="none" class="place-chosen" data-testid="ascent-place">
+                <ion-icon slot="start" [name]="locationIcon(place.type)" aria-hidden="true"></ion-icon>
+                <ion-label>{{ place.name }}</ion-label>
+                <ion-button slot="end" fill="clear" (click)="patch({ place: null })" data-testid="ascent-place-clear">
+                  {{ texts.removePlace }}
+                </ion-button>
+              </ion-item>
+            } @else if (choosingPlace()) {
+              <app-location-picker
+                [within]="locationId()"
+                [parentId]="locationId()"
+                [types]="placeTypes"
+                [createTypes]="createPlaceTypes()"
+                (picked)="pickPlace($event)"
+              />
+            } @else {
+              <ion-button
+                fill="outline"
+                size="small"
+                (click)="choosingPlace.set(true)"
+                data-testid="ascent-choose-place"
+              >
+                {{ texts.choosePlace[placeKind()] }}
+              </ion-button>
+            }
+          }
+
           <ion-input
             class="field"
             fill="outline"

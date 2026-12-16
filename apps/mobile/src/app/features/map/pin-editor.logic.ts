@@ -2,7 +2,9 @@ import {
   distanceMetres,
   type AveragedFix,
   type LatLng,
+  type LocationAccessDto,
   type LocationVisibility,
+  type PinDto,
   type SetPinInput,
 } from '@climbinghub/shared';
 
@@ -28,4 +30,35 @@ export function pinRequest(centre: LatLng, gps: AveragedFix | null, choices: Pin
     visibility: choices.visibility,
     sensitive: choices.sensitive,
   };
+}
+
+/**
+ * A stricter rule this place gets from a place above it, if any: the
+ * editor explains it, since the place's own choice no longer decides.
+ */
+export function inheritedRestriction(access: LocationAccessDto | undefined): 'sensitive' | 'private' | 'crew' | null {
+  if (!access) return null;
+  if (access.effective.sensitive && !access.sensitive) return 'sensitive';
+  const rank: Record<LocationVisibility, number> = { public: 0, crew: 1, private: 2 };
+  const effective = access.effective.visibility;
+  return rank[effective] > rank[access.visibility] && effective !== 'public' ? effective : null;
+}
+
+/** Close enough to see single boulders. */
+export const PIN_ZOOM = 19;
+/** Around a crag's pin: its boulders are close by. */
+const PARENT_ZOOM = 18;
+
+/**
+ * Where the pin editor opens: on the place's own pin; for a place without
+ * one, on its parent's pin (a new boulder next to its crag); otherwise on
+ * the whole region.
+ */
+export function startView(
+  place: { pin?: PinDto },
+  parent: { pin?: PinDto } | null,
+): { centre: LatLng; zoom: number; fromParent: boolean } {
+  if (place.pin) return { centre: { lat: place.pin.lat, lng: place.pin.lng }, zoom: PIN_ZOOM, fromParent: false };
+  if (parent?.pin) return { centre: { lat: parent.pin.lat, lng: parent.pin.lng }, zoom: PARENT_ZOOM, fromParent: true };
+  return { centre: { lat: 46, lng: 10 }, zoom: 3, fromParent: false };
 }

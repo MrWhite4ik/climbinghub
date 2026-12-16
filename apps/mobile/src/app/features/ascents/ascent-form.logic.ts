@@ -8,6 +8,8 @@ import {
   type AscentDto,
   type AscentStyle,
   type Discipline,
+  type LocationType,
+  type PlaceRefDto,
   type UpdateAscentInput,
 } from '@climbinghub/shared';
 
@@ -24,6 +26,8 @@ export interface AscentFormValue {
   name: string;
   discipline: Discipline;
   grade: string;
+  /** The new climb's boulder or wall, inside the session's place (optional). */
+  place: PlaceRefDto | null;
   style: AscentStyle;
   attempts: number;
   suggestedGrade: string;
@@ -42,6 +46,7 @@ export function emptyAscentForm(): AscentFormValue {
     name: '',
     discipline: 'boulder',
     grade: '',
+    place: null,
     style: 'flash',
     attempts: 1,
     suggestedGrade: '',
@@ -97,7 +102,14 @@ export function buildCreateRequest(value: AscentFormValue): AscentRequest {
   const notes = optional(value.notes);
   return {
     ...(value.source === 'new'
-      ? { newClimb: { name: value.name.trim(), discipline: value.discipline, grade: value.grade.trim() } }
+      ? {
+          newClimb: {
+            name: value.name.trim(),
+            discipline: value.discipline,
+            grade: value.grade.trim(),
+            ...(value.place && { locationId: value.place.id }),
+          },
+        }
       : { climbId: value.climbId! }),
     style: value.style,
     attempts: value.attempts,
@@ -116,6 +128,11 @@ export function buildUpdateRequest(value: AscentFormValue): UpdateAscentInput {
     rating: value.rating,
     notes: optional(value.notes) ?? null,
   };
+}
+
+/** Boulder problems sit on a boulder; routes on a wall. */
+export function placeKindFor(discipline: Discipline): Extract<LocationType, 'boulder' | 'wall'> {
+  return discipline === 'boulder' ? 'boulder' : 'wall';
 }
 
 /** "7C+ · V10": a valid grade in both scales of its family; empty otherwise. */

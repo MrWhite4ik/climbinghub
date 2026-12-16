@@ -1,19 +1,19 @@
-import type { ClimbDto, LocationType } from '@climbinghub/shared';
+import { LOCATION_TYPES, type ClimbDto, type LocationType, type PlaceRefDto } from '@climbinghub/shared';
 import { addIcons } from 'ionicons';
-import { businessOutline, gridOutline, leafOutline } from 'ionicons/icons';
 
-const ICONS: Record<LocationType, string> = {
-  crag: 'leaf-outline',
-  gym: 'business-outline',
-  board: 'grid-outline',
-};
+import { placeIconUrl } from './place-icons';
 
-// Registered once, for every screen that shows a location.
-addIcons({ businessOutline, gridOutline, leafOutline });
+// Registered once, for every screen that shows a place: `place-crag`, `place-boulder`, …
+addIcons(Object.fromEntries(LOCATION_TYPES.map((type) => [`place-${type}`, placeIconUrl(type)])));
 
-/** The icon for a kind of location: a leaf for crags, a building for gyms, a grid for boards. */
+/** The ion-icon name for a kind of place (our own icons, see `place-icons.ts`). */
 export function locationIcon(type: LocationType): string {
-  return ICONS[type];
+  return `place-${type}`;
+}
+
+/** The places above one, top first: "Imereti › Chiatura". Empty at the top. */
+export function formatPath(path: readonly PlaceRefDto[] | undefined): string {
+  return (path ?? []).map((place) => place.name).join(' › ');
 }
 
 /** A climb's name, with the wall angle for board climbs: "Pebble Pusher · 40°". */

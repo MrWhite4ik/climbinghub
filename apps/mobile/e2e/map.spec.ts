@@ -9,7 +9,9 @@ const BOULDER = { latitude: 41.7151377, longitude: 44.8270961, accuracy: 5 };
 interface Place {
   id: string;
   name: string;
-  pin?: { lat: number; lng: number; accuracyM?: number; visibility: string; sensitive: boolean };
+  pin?: { lat: number; lng: number; accuracyM?: number };
+  /** Who sees where it is: a property of the place, not of its pin. */
+  access?: { visibility: string; sensitive: boolean };
 }
 
 async function createPlace(request: APIRequestContext, prefix: string): Promise<Place> {
@@ -58,7 +60,8 @@ test('places a pin by GPS and shows it on the map', async ({ page, request }) =>
   await expect(page.getByTestId(`marker-${place.id}`)).toHaveAccessibleName(`${place.name}: open its pin`);
 
   const saved = await getPlace(request, place.id);
-  expect(saved.pin).toMatchObject({ accuracyM: 5, visibility: 'public', sensitive: false });
+  expect(saved.pin).toMatchObject({ accuracyM: 5 });
+  expect(saved.access).toMatchObject({ visibility: 'public', sensitive: false });
   expect(saved.pin!.lat).toBeCloseTo(BOULDER.latitude, 6);
   expect(saved.pin!.lng).toBeCloseTo(BOULDER.longitude, 6);
   expect(mapTilerRequests()).toBe(0);
@@ -95,7 +98,7 @@ test('keeps a secret spot private and sensitive, then removes the pin', async ({
   await page.getByTestId('sensitive').click();
   await page.getByTestId('save-pin').click();
   await expect(page).toHaveURL(/\/tabs\/map$/);
-  expect((await getPlace(request, place.id)).pin).toMatchObject({ visibility: 'private', sensitive: true });
+  expect((await getPlace(request, place.id)).access).toMatchObject({ visibility: 'private', sensitive: true });
 
   // Open it from its marker: the editor shows the saved choices.
   await page.getByTestId(`marker-${place.id}`).click();

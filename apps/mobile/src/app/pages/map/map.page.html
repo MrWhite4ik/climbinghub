@@ -60,7 +60,7 @@
         </ion-toolbar>
       </ion-header>
       <ion-content>
-        <app-location-picker (picked)="pick($event)" />
+        <app-location-picker [types]="pinnableTypes" [createTypes]="createTypes" (picked)="pick($event)" />
       </ion-content>
     </ng-template>
   </ion-modal>

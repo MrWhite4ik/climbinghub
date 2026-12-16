@@ -72,7 +72,15 @@ export const TEXTS = {
     search: 'Search crags and gyms',
     create: (name: string) => `Create “${name}”`,
     change: 'Change',
-    types: { crag: 'Crag', gym: 'Gym', board: 'Board' },
+    types: {
+      area: 'Area',
+      crag: 'Crag',
+      sector: 'Sector',
+      boulder: 'Boulder',
+      wall: 'Wall',
+      gym: 'Gym',
+      board: 'Board',
+    },
     none: 'No match yet.',
   },
   ascent: {
@@ -114,6 +122,9 @@ export const TEXTS = {
     delete: 'Delete climb',
     deleteConfirm: 'Delete this climb from the session?',
     chooseClimb: 'Choose a climb or describe a new one.',
+    place: { boulder: 'Boulder (optional)', wall: 'Wall (optional)' },
+    choosePlace: { boulder: 'Choose or add its boulder', wall: 'Choose or add its wall' },
+    removePlace: 'Remove',
   },
   errors: {
     offline: 'Can’t reach the server. Check that it is running.',
@@ -162,6 +173,21 @@ export const TEXTS = {
       public: 'Shared with every climber, like a guidebook.',
       crew: 'Only for your crew (crews arrive with accounts; until then only you).',
       private: 'A secret spot: only you see it.',
+    },
+    inherited: {
+      sensitive: 'Inside a sensitive-access area: its exact position is never shown to others.',
+      private: 'Inside a private place: only you see where it is.',
+      crew: 'Inside a crew-only place: only your crew will see where it is.',
+    },
+    fromParent: (name: string) => `Starting at ${name}. Move the map onto this spot, or use your GPS.`,
+    noPin: 'A training board has no place on the map.',
+    addInside: {
+      button: 'Add a boulder or wall here',
+      title: 'Add inside this place',
+      placeholder: 'Name, e.g. Big Roof',
+      boulder: 'Boulder',
+      wall: 'Wall',
+      cancel: 'Cancel',
     },
     sensitive: 'Sensitive access',
     sensitiveHint:

@@ -15,6 +15,7 @@ import type {
   SessionListItemDto,
   SetPinInput,
   UpdateAscentInput,
+  UpdateLocationInput,
   UpdateSessionInput,
 } from '@climbinghub/shared';
 import { firstValueFrom } from 'rxjs';
@@ -27,8 +28,15 @@ export class LogbookApi {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
 
-  findLocations(query = ''): Promise<LocationDto[]> {
-    return firstValueFrom(this.http.get<LocationDto[]>(`${this.base}/locations`, { params: search(query) }));
+  /** Places by name; with `within`, only the places inside that one. */
+  findLocations(query = '', within?: string): Promise<LocationDto[]> {
+    const params = within ? search(query).set('within', within) : search(query);
+    return firstValueFrom(this.http.get<LocationDto[]>(`${this.base}/locations`, { params }));
+  }
+
+  /** Who may see where a place is; everything inside it follows. */
+  updateLocation(id: string, input: UpdateLocationInput): Promise<LocationDto> {
+    return firstValueFrom(this.http.patch<LocationDto>(`${this.base}/locations/${id}`, input));
   }
 
   createLocation(input: CreateLocationInput): Promise<LocationDto> {

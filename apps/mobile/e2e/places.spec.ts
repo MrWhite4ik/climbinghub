@@ -1,0 +1,115 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+
+// The place hierarchy in the app: boulders inside crags, the climb form's
+// boulder field, inherited visibility and the markers' icons.
+const api = 'http://localhost:3100/api';
+
+interface Place {
+  id: string;
+  name: string;
+  type: string;
+  parentId?: string;
+  pin?: { lat: number; lng: number; accuracyM?: number };
+}
+
+const unique = (prefix: string) => `${prefix} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+async function createPlace(request: APIRequestContext, name: string, type: string, parentId?: string): Promise<Place> {
+  const res = await request.post(`${api}/locations`, { data: { name, type, ...(parentId && { parentId }) } });
+  expect(res.ok()).toBe(true);
+  return res.json();
+}
+
+async function pinPlace(request: APIRequestContext, id: string, lat: number, lng: number): Promise<void> {
+  expect((await request.put(`${api}/locations/${id}/pin`, { data: { lat, lng } })).ok()).toBe(true);
+}
+
+test('adds a boulder inside a crag; its pin editor opens on the crag’s pin', async ({ page, request }) => {
+  const crag = await createPlace(request, unique('E2E crag'), 'crag');
+  await pinPlace(request, crag.id, 42.2915, 43.2803);
+  const boulderName = unique('E2E boulder');
+
+  await page.goto(`/tabs/map/pin/${crag.id}`);
+  await page.getByTestId('add-inside').click();
+  await page.locator('ion-alert input').fill(boulderName);
+  await page.locator('ion-alert button', { hasText: 'Boulder' }).click();
+
+  await expect(page).not.toHaveURL(new RegExp(`/tabs/map/pin/${crag.id}$`));
+  await expect(page.getByTestId('pin-path')).toHaveText(crag.name);
+  await expect(page.getByTestId('from-parent')).toContainText(`Starting at ${crag.name}`);
+
+  // Ionic keeps the crag's editor in the page stack and hides it once the
+  // slide-in is done: wait for that, then use the editor on screen.
+  const onScreen = page.locator('app-pin-editor:not(.ion-page-hidden)');
+  await expect(onScreen).toHaveCount(1);
+  await onScreen.getByTestId('save-pin').click();
+  await expect(page).toHaveURL(/\/tabs\/map$/);
+
+  const inside: Place[] = await (await request.get(`${api}/locations/${crag.id}/children`)).json();
+  const boulder = inside.find((place) => place.name === boulderName)!;
+  expect(boulder).toMatchObject({ type: 'boulder', parentId: crag.id });
+  const saved: Place = await (await request.get(`${api}/locations/${boulder.id}`)).json();
+  expect(saved.pin!.lat).toBeCloseTo(42.2915, 4);
+  expect(saved.pin!.lng).toBeCloseTo(43.2803, 4);
+
+  // On the map: each marker carries its place's own icon.
+  const marker = page.getByTestId(`marker-${boulder.id}`);
+  await expect(marker).toHaveAttribute('data-type', 'boulder');
+  await expect(marker.locator('.badge svg')).toHaveCount(1);
+  await expect(page.getByTestId(`marker-${crag.id}`)).toHaveClass(/ch-map-marker--large/);
+});
+
+test('logs a new climb on a new boulder inside the session’s crag', async ({ page, request }) => {
+  const crag = await createPlace(request, unique('E2E session crag'), 'crag');
+  const session = await (
+    await request.post(`${api}/sessions`, { data: { date: '2026-11-02', timeZone: 'UTC', locationId: crag.id } })
+  ).json();
+  const boulderName = unique('Big Roof');
+
+  await page.goto(`/tabs/log/sessions/${session.id}`);
+  await page.getByTestId('add-climb').click();
+  const modal = page.locator('ion-modal.show-modal');
+  await modal.getByTestId('ascent-name').locator('input:not(.cloned-input)').fill('Roof Crack');
+  await modal.getByTestId('ascent-choose-place').click();
+  await modal.getByTestId('location-search').locator('input').fill(boulderName);
+  await modal.getByTestId('location-create').click();
+  await expect(modal.getByTestId('ascent-place')).toContainText(boulderName);
+  await modal.getByTestId('ascent-grade').locator('input:not(.cloned-input)').fill('6C');
+  await modal.getByTestId('ascent-save').click();
+  await expect(modal).toHaveCount(0);
+
+  const saved = await (await request.get(`${api}/sessions/${session.id}`)).json();
+  const climb = saved.ascents[0].climb;
+  expect(climb.name).toBe('Roof Crack');
+  const boulder: Place = await (await request.get(`${api}/locations/${climb.locationId}`)).json();
+  expect(boulder).toMatchObject({ name: boulderName, type: 'boulder', parentId: crag.id });
+});
+
+test('explains that a boulder inside a sensitive area stays hidden', async ({ page, request }) => {
+  const area = await createPlace(request, unique('E2E nesting area'), 'area');
+  const crag = await createPlace(request, unique('E2E nesting crag'), 'crag', area.id);
+  const boulder = await createPlace(request, unique('E2E nesting boulder'), 'boulder', crag.id);
+  expect((await request.patch(`${api}/locations/${area.id}`, { data: { sensitive: true } })).ok()).toBe(true);
+
+  await page.goto(`/tabs/map/pin/${boulder.id}`);
+  await expect(page.getByTestId('pin-path')).toHaveText(`${area.name} › ${crag.name}`);
+  await expect(page.getByTestId('inherited')).toHaveText(
+    'Inside a sensitive-access area: its exact position is never shown to others.',
+  );
+});
+
+test('shows the path of each place in the picker', async ({ page, request }) => {
+  const crag = await createPlace(request, unique('E2E picker crag'), 'crag');
+  const sector = await createPlace(request, unique('E2E picker sector'), 'sector', crag.id);
+
+  await page.goto('/tabs/map');
+  await page.getByTestId('pin-place').click();
+  await page.getByTestId('location-search').locator('input').fill(sector.name);
+  await expect(page.getByTestId(`location-${sector.id}`).getByTestId('location-path')).toHaveText(crag.name);
+});
+
+test('a training board has no place on the map', async ({ page, request }) => {
+  const board = await createPlace(request, unique('E2E board'), 'board');
+  await page.goto(`/tabs/map/pin/${board.id}`);
+  await expect(page.getByTestId('no-pin')).toHaveText('A training board has no place on the map.');
+});

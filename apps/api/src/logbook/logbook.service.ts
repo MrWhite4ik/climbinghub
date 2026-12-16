@@ -9,6 +9,7 @@ import {
   checkAscentRules,
   familyOf,
   heatmapTotals,
+  isVenue,
   planKilterImport,
   parseGrade,
   settingFor,
@@ -17,7 +18,6 @@ import {
   type AscentDto,
   type ClimbDto,
   type CreateAscentInput,
-  type CreateLocationInput,
   type CreateSessionInput,
   type Discipline,
   type GradeFamily,
@@ -25,7 +25,6 @@ import {
   type HeatmapRangeInput,
   type KilterImportInput,
   type KilterImportResult,
-  type LocationDto,
   type SessionDto,
   type SessionListItemDto,
   type SessionRangeInput,
@@ -33,6 +32,11 @@ import {
   type UpdateSessionInput,
 } from '@climbinghub/shared';
 import { Types, type Model } from 'mongoose';
+import {
+  badRequest,
+  escapeRegex,
+  isDuplicateKeyError,
+} from '../common/errors.js';
 import {
   sessionFields,
   toAscentDto,
@@ -44,6 +48,7 @@ import { Ascent } from './schemas/ascent.schema.js';
 import { Climb, climbKey, nameKey } from './schemas/climb.schema.js';
 import { Location } from './schemas/location.schema.js';
 import { Session } from './schemas/session.schema.js';
+import { PlacesService } from './places/places.service.js';
 
 const SEARCH_LIMIT = 50;
 
@@ -57,32 +62,10 @@ export class LogbookService {
     @InjectModel(Climb.name) private readonly climbs: Model<Climb>,
     @InjectModel(Session.name) private readonly sessions: Model<Session>,
     @InjectModel(Ascent.name) private readonly ascents: Model<Ascent>,
+    private readonly places: PlacesService,
   ) {}
 
   // Locations and climbs (shared by everyone)
-
-  async createLocation(
-    userId: string,
-    input: CreateLocationInput,
-  ): Promise<LocationDto> {
-    const location = await this.locations.create({
-      ...input,
-      createdBy: userId,
-    });
-    return toLocationDto(location.toObject());
-  }
-
-  async findLocations(query?: string): Promise<LocationDto[]> {
-    const filter = query?.trim()
-      ? { name: { $regex: escapeRegex(query.trim()), $options: 'i' } }
-      : {};
-    const locations = await this.locations
-      .find(filter)
-      .sort({ name: 1 })
-      .limit(SEARCH_LIMIT)
-      .lean<Lean<Location>[]>();
-    return locations.map(toLocationDto);
-  }
 
   async findClimbs(
     locationId: Types.ObjectId,
@@ -90,9 +73,13 @@ export class LogbookService {
   ): Promise<ClimbDto[]> {
     if (!(await this.locations.exists({ _id: locationId })))
       throw new NotFoundException();
+    // Climbs on the place and on everything inside it (a crag's boulders).
+    const inside = {
+      locationId: { $in: await this.places.subtreeIds(locationId) },
+    };
     const filter = query?.trim()
-      ? { locationId, nameKey: { $regex: escapeRegex(nameKey(query)) } }
-      : { locationId };
+      ? { ...inside, nameKey: { $regex: escapeRegex(nameKey(query)) } }
+      : inside;
     const climbs = await this.climbs
       .find(filter)
       .sort({ nameKey: 1 })
@@ -109,6 +96,7 @@ export class LogbookService {
   ): Promise<SessionDto> {
     const location = await this.findById(this.locations, input.locationId);
     if (!location) throw badRequest('locationId', 'Unknown location.');
+    assertVenue(location);
     const session = await this.sessions.create({
       ...input,
       userId,
@@ -182,6 +170,7 @@ export class LogbookService {
     ) {
       const location = await this.findById(this.locations, input.locationId);
       if (!location) throw badRequest('locationId', 'Unknown location.');
+      assertVenue(location);
       if (await this.ascents.exists({ sessionId: id })) {
         throw badRequest(
           'locationId',
@@ -214,13 +203,18 @@ export class LogbookService {
     if (!session) throw new NotFoundException();
 
     const climb = input.newClimb
-      ? await this.findOrCreateClimb(userId, session.locationId, {
-          ...input.newClimb,
-          grade: gradeFields(
-            input.newClimb.grade,
-            familyOf(input.newClimb.discipline),
-          ),
-        })
+      ? await this.findOrCreateClimb(
+          userId,
+          await this.climbPlace(session.locationId, input.newClimb.locationId),
+          {
+            name: input.newClimb.name,
+            discipline: input.newClimb.discipline,
+            grade: gradeFields(
+              input.newClimb.grade,
+              familyOf(input.newClimb.discipline),
+            ),
+          },
+        )
       : await this.existingClimbAt(session.locationId, input.climbId!);
 
     let suggestedGrade;
@@ -335,6 +329,7 @@ export class LogbookService {
         {
           $setOnInsert: {
             name: KILTER_BOARD,
+            nameKey: nameKey(KILTER_BOARD),
             type: 'board',
             createdBy: userId,
           },
@@ -448,9 +443,29 @@ export class LogbookService {
   ): Promise<Lean<Climb>> {
     const climb = await this.findById(this.climbs, climbId);
     if (!climb) throw badRequest('climbId', 'Unknown climb.');
-    if (!climb.locationId.equals(locationId))
+    // A boulder's problem can be logged in a session at its crag or area.
+    if (!(await this.places.isInside(climb.locationId, locationId)))
       throw badRequest('climbId', 'That climb is at another location.');
     return climb;
+  }
+
+  /**
+   * Where a new climb goes: the place given (its boulder or wall), which
+   * must be inside the session's place, or else the session's place.
+   */
+  private async climbPlace(
+    venueId: Types.ObjectId,
+    placeId?: string,
+  ): Promise<Types.ObjectId> {
+    if (placeId === undefined) return venueId;
+    const place = await this.findById(this.locations, placeId);
+    if (!place || !(await this.places.isInside(place._id, venueId))) {
+      throw badRequest(
+        'newClimb.locationId',
+        'That place is not inside this session’s place.',
+      );
+    }
+    return place._id;
   }
 
   private async findById<T>(
@@ -587,24 +602,16 @@ function setAndUnset(fields: Record<string, unknown>): {
   return update;
 }
 
-/** Same shape as the validation pipe's errors: `{ message: ["field: problem"] }`. */
-function badRequest(field: string, message: string): BadRequestException {
-  return new BadRequestException([`${field}: ${message}`]);
-}
-
-function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function unique(values: string[]): string[] {
   return [...new Set(values)];
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === 11000
-  );
+/** Sessions are at a venue: an area, crag, sector, gym or board. */
+function assertVenue(location: Lean<Location>): void {
+  if (!isVenue(location.type)) {
+    throw badRequest(
+      'locationId',
+      'A session takes place at an area, crag, sector, gym or board, not at a single boulder or wall.',
+    );
+  }
 }
