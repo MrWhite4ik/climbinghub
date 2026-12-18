@@ -105,7 +105,10 @@ test('shows the path of each place in the picker', async ({ page, request }) => 
   await page.goto('/tabs/map');
   await page.getByTestId('pin-place').click();
   await page.getByTestId('location-search').locator('input').fill(sector.name);
-  await expect(page.getByTestId(`location-${sector.id}`).getByTestId('location-path')).toHaveText(crag.name);
+  const row = page.getByTestId(`location-${sector.id}`);
+  await expect(row.getByTestId('location-path')).toHaveText(crag.name);
+  // The place's own icon is really drawn (ion-icon renders it in its shadow DOM).
+  await expect(row.locator('ion-icon svg')).toHaveCount(1);
 });
 
 test('a training board has no place on the map', async ({ page, request }) => {

@@ -102,6 +102,11 @@ Read these first:
   mouse drags don't pan it.
 - API e2e tests: `startApp()` waits for every model's indexes, so tests
   never race Mongoose building them in the background.
+- Custom ion-icons (`addIcons`): a `data:image/svg+xml;utf8,` URL must hold
+  the SVG as plain text. ion-icon parses it as HTML; a percent-encoded SVG
+  renders nothing in the browser and throws in unit tests.
+- Judge test runs by their exit code: Vitest can print "all passed" and
+  still fail the run on unhandled errors.
 
 ## Rules
 

@@ -15,8 +15,15 @@ describe('locationIcon', () => {
     for (const type of LOCATION_TYPES) expect(PLACE_ICONS[type]).toContain('stroke="currentColor"');
   });
 
-  it('serves each icon as an SVG data URL for ion-icon', () => {
-    expect(placeIconUrl('boulder')).toMatch(/^data:image\/svg\+xml;utf8,%3Csvg/);
+  it('serves each icon as a data URL that ion-icon can read', () => {
+    // ion-icon parses ";utf8," data URLs as HTML and takes the <svg> inside,
+    // so the SVG must be in the URL as plain text (as in Ionicons' own icons).
+    for (const type of LOCATION_TYPES) {
+      const url = placeIconUrl(type);
+      expect(url.startsWith('data:image/svg+xml;utf8,<svg ')).toBe(true);
+      const svg = new DOMParser().parseFromString(url, 'text/html').querySelector('svg');
+      expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    }
   });
 });
 

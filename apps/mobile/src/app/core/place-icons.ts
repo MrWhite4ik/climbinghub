@@ -25,7 +25,11 @@ export const PLACE_ICONS: Record<LocationType, string> = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14.5" rx="1.5"/><path d="M2.5 21h19M6 17.5 4.5 21M18 17.5l1.5 3.5"/><circle cx="8" cy="6.5" r="0.95" fill="currentColor" stroke="none"/><circle cx="12" cy="6.5" r="0.95" fill="currentColor" stroke="none"/><circle cx="16" cy="6.5" r="0.95" fill="currentColor" stroke="none"/><circle cx="8" cy="10.25" r="0.95" fill="currentColor" stroke="none"/><circle cx="12" cy="10.25" r="0.95" fill="currentColor" stroke="none"/><circle cx="16" cy="10.25" r="0.95" fill="currentColor" stroke="none"/><circle cx="8" cy="14" r="0.95" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r="0.95" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="0.95" fill="currentColor" stroke="none"/></svg>',
 };
 
-/** The icon as a data URL, the form `addIcons()` takes. */
+/**
+ * The icon as a data URL for `addIcons()`. ion-icon reads ";utf8," data URLs
+ * by parsing them as HTML, so the SVG goes in as plain text, not
+ * percent-encoded (the same form as Ionicons' own icons).
+ */
 export function placeIconUrl(type: LocationType): string {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(PLACE_ICONS[type])}`;
+  return `data:image/svg+xml;utf8,${PLACE_ICONS[type]}`;
 }
