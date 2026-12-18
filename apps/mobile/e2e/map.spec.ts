@@ -103,7 +103,10 @@ test('a pin moved by hand is saved without the GPS accuracy', async ({ page, req
   const saved = await getPlace(request, place.id);
   expect(saved.pin).toBeDefined();
   expect(saved.pin).not.toHaveProperty('accuracyM');
-  expect(saved.pin!.lat).not.toBeCloseTo(spot.latitude, 6);
+  // Moved away from the GPS spot: either key's pan is enough (MapLibre can
+  // merge two quick key presses into one move).
+  const movedBy = Math.abs(saved.pin!.lat - spot.latitude) + Math.abs(saved.pin!.lng - spot.longitude);
+  expect(movedBy).toBeGreaterThan(1e-6);
 });
 
 test('keeps a secret spot private and sensitive, then removes the pin', async ({ page, request }) => {
