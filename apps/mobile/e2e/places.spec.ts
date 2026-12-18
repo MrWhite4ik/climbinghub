@@ -26,7 +26,10 @@ async function pinPlace(request: APIRequestContext, id: string, lat: number, lng
 
 test('adds a boulder inside a crag; its pin editor opens on the crag’s pin', async ({ page, request }) => {
   const crag = await createPlace(request, unique('E2E crag'), 'crag');
-  await pinPlace(request, crag.id, 42.2915, 43.2803);
+  // A spot of its own: markers on the same spot fold into one, and earlier
+  // runs (retries) leave their crags in the shared map.
+  const spot = { lat: 42.2915 + (Math.random() - 0.5) * 0.1, lng: 43.2803 + (Math.random() - 0.5) * 0.1 };
+  await pinPlace(request, crag.id, spot.lat, spot.lng);
   const boulderName = unique('E2E boulder');
 
   await page.goto(`/tabs/map/pin/${crag.id}`);
@@ -43,20 +46,28 @@ test('adds a boulder inside a crag; its pin editor opens on the crag’s pin', a
   const onScreen = page.locator('app-pin-editor:not(.ion-page-hidden)');
   await expect(onScreen).toHaveCount(1);
   await onScreen.getByTestId('save-pin').click();
-  await expect(page).toHaveURL(/\/tabs\/map$/);
+  await expect(page).toHaveURL(/\/tabs\/map\?show=/);
 
   const inside: Place[] = await (await request.get(`${api}/locations/${crag.id}/children`)).json();
   const boulder = inside.find((place) => place.name === boulderName)!;
   expect(boulder).toMatchObject({ type: 'boulder', parentId: crag.id });
   const saved: Place = await (await request.get(`${api}/locations/${boulder.id}`)).json();
-  expect(saved.pin!.lat).toBeCloseTo(42.2915, 4);
-  expect(saved.pin!.lng).toBeCloseTo(43.2803, 4);
+  expect(saved.pin!.lat).toBeCloseTo(spot.lat, 4);
+  expect(saved.pin!.lng).toBeCloseTo(spot.lng, 4);
 
   // On the map: each marker carries its place's own icon.
   const marker = page.getByTestId(`marker-${boulder.id}`);
+  const cragMarker = page.getByTestId(`marker-${crag.id}`);
   await expect(marker).toHaveAttribute('data-type', 'boulder');
   await expect(marker.locator('.badge svg')).toHaveCount(1);
-  await expect(page.getByTestId(`marker-${crag.id}`)).toHaveClass(/ch-map-marker--large/);
+  await expect(cragMarker).toHaveClass(/ch-map-marker--large/);
+
+  // Saved on the crag's own spot, the boulder folds into the crag's marker,
+  // which counts it, until the two are far enough apart on screen.
+  await expect(marker).toBeHidden();
+  await expect(cragMarker).toBeVisible();
+  await expect(cragMarker.locator('.count')).toHaveText('+1');
+  await expect(cragMarker).toHaveAccessibleName(`${crag.name}: open its pin. 1 more place here, zoom in to see it`);
 });
 
 test('logs a new climb on a new boulder inside the session’s crag', async ({ page, request }) => {

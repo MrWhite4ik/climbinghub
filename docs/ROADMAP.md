@@ -47,8 +47,9 @@ comments).
   satellite map, GPS averaging
 - [x] Location hierarchy: area › crag › sector › boulder/wall, inherited
   visibility, boulders in the climb form, own icons per kind of place
-- [ ] Map markers: tidy overlapping markers (hide the smaller place's name
-  when two collide)
+- [x] Map markers: tidy overlapping markers (hide the smaller place's name
+  when two collide; fold a smaller marker sitting on a bigger one into a
+  "+n" count)
 - [ ] A new boulder can't be saved on its crag's spot unmoved: require a
   move or GPS when the editor starts on the parent's pin
 - [ ] Pin from photo EXIF (with phase 4)

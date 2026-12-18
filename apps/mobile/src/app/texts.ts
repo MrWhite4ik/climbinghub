@@ -143,7 +143,10 @@ export const TEXTS = {
     noKeyTitle: 'The map needs a MapTiler key',
     noKey:
       'Copy apps/mobile/config.local.example.json to apps/mobile/src/assets/config.local.json, add your key and reload.',
-    openPin: (name: string) => `${name}: open its pin`,
+    openPin: (name: string, hidden: number) =>
+      hidden === 0
+        ? `${name}: open its pin`
+        : `${name}: open its pin. ${hidden} more ${hidden === 1 ? 'place' : 'places'} here, zoom in to see ${hidden === 1 ? 'it' : 'them'}`,
     tilesFailed: (origin: string) =>
       `Satellite imagery did not load. Check the MapTiler key, and that ${origin} is an allowed origin for it.`,
   },

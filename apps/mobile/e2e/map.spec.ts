@@ -4,7 +4,19 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 // request to MapTiler is blocked and counted: these tests never use the key.
 // GPS is Playwright's fake geolocation.
 const api = 'http://localhost:3100/api';
-const BOULDER = { latitude: 41.7151377, longitude: 44.8270961, accuracy: 5 };
+/**
+ * Where the fake GPS puts each test: a random spot within a few kilometres.
+ * The tests share one user and one map, and markers on the same spot fold
+ * into one, so no two tests may pin the same spot.
+ */
+function randomSpot() {
+  return {
+    latitude: 41.7151377 + (Math.random() - 0.5) * 0.1,
+    longitude: 44.8270961 + (Math.random() - 0.5) * 0.1,
+    accuracy: 5,
+  };
+}
+let spot = randomSpot();
 
 interface Place {
   id: string;
@@ -38,7 +50,12 @@ async function expectDisabled(button: Locator): Promise<void> {
   await expect(button).toHaveAttribute('aria-disabled', 'true');
 }
 
-test.use({ geolocation: BOULDER, permissions: ['geolocation'] });
+test.use({ permissions: ['geolocation'] });
+
+test.beforeEach(async ({ context }) => {
+  spot = randomSpot();
+  await context.setGeolocation(spot);
+});
 
 test('places a pin by GPS and shows it on the map', async ({ page, request }) => {
   const mapTilerRequests = await blockMapTiler(page);
@@ -56,14 +73,15 @@ test('places a pin by GPS and shows it on the map', async ({ page, request }) =>
   await expect(page.getByTestId('save-pin')).toBeInViewport({ ratio: 1 });
 
   await page.getByTestId('save-pin').click();
-  await expect(page).toHaveURL(/\/tabs\/map$/);
+  // Back on the map, close up on the new pin.
+  await expect(page).toHaveURL(new RegExp(`/tabs/map\\?show=${place.id}$`));
   await expect(page.getByTestId(`marker-${place.id}`)).toHaveAccessibleName(`${place.name}: open its pin`);
 
   const saved = await getPlace(request, place.id);
   expect(saved.pin).toMatchObject({ accuracyM: 5 });
   expect(saved.access).toMatchObject({ visibility: 'public', sensitive: false });
-  expect(saved.pin!.lat).toBeCloseTo(BOULDER.latitude, 6);
-  expect(saved.pin!.lng).toBeCloseTo(BOULDER.longitude, 6);
+  expect(saved.pin!.lat).toBeCloseTo(spot.latitude, 6);
+  expect(saved.pin!.lng).toBeCloseTo(spot.longitude, 6);
   expect(mapTilerRequests()).toBe(0);
 });
 
@@ -81,11 +99,11 @@ test('a pin moved by hand is saved without the GPS accuracy', async ({ page, req
   await expect(page.getByTestId('pin-moved')).toBeVisible();
 
   await page.getByTestId('save-pin').click();
-  await expect(page).toHaveURL(/\/tabs\/map$/);
+  await expect(page).toHaveURL(new RegExp(`/tabs/map\\?show=${place.id}$`));
   const saved = await getPlace(request, place.id);
   expect(saved.pin).toBeDefined();
   expect(saved.pin).not.toHaveProperty('accuracyM');
-  expect(saved.pin!.lat).not.toBeCloseTo(BOULDER.latitude, 6);
+  expect(saved.pin!.lat).not.toBeCloseTo(spot.latitude, 6);
 });
 
 test('keeps a secret spot private and sensitive, then removes the pin', async ({ page, request }) => {
@@ -97,7 +115,7 @@ test('keeps a secret spot private and sensitive, then removes the pin', async ({
   await expect(page.getByText('A secret spot: only you see it.')).toBeVisible();
   await page.getByTestId('sensitive').click();
   await page.getByTestId('save-pin').click();
-  await expect(page).toHaveURL(/\/tabs\/map$/);
+  await expect(page).toHaveURL(new RegExp(`/tabs/map\\?show=${place.id}$`));
   expect((await getPlace(request, place.id)).access).toMatchObject({ visibility: 'private', sensitive: true });
 
   // Open it from its marker: the editor shows the saved choices.

@@ -193,7 +193,8 @@ export class PinEditorPage {
     this.errors.set([]);
     try {
       await this.api.setPin(this.id(), request);
-      await this.router.navigate(['/tabs/map']);
+      // Back on the map, close up on the pin just saved.
+      await this.router.navigate(['/tabs/map'], { queryParams: { show: this.id() } });
     } catch (error) {
       this.errors.set(errorMessages(error));
     } finally {
