@@ -50,6 +50,8 @@ comments).
 - [x] Map markers: tidy overlapping markers (hide the smaller place's name
   when two collide; fold a smaller marker sitting on a bigger one into a
   "+n" count)
+- [x] Add sectors and crags from the app: "add inside" offers every kind
+  of place allowed there (area → crag/area, crag → sector/boulder/wall)
 - [ ] A new boulder can't be saved on its crag's spot unmoved: require a
   move or GPS when the editor starts on the parent's pin
 - [ ] Pin from photo EXIF (with phase 4)

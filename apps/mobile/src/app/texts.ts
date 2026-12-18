@@ -1,3 +1,16 @@
+import type { LocationType } from '@climbinghub/shared';
+
+/** A kind of place in the middle of a sentence. */
+const PLACE_KIND: Record<LocationType, string> = {
+  area: 'area',
+  crag: 'crag',
+  sector: 'sector',
+  boulder: 'boulder',
+  wall: 'wall',
+  gym: 'gym',
+  board: 'board',
+};
+
 /**
  * All user-facing text lives here, so a translation can be added later
  * without touching components.
@@ -185,11 +198,14 @@ export const TEXTS = {
     fromParent: (name: string) => `Starting at ${name}. Move the map onto this spot, or use your GPS.`,
     noPin: 'A training board has no place on the map.',
     addInside: {
-      button: 'Add a boulder or wall here',
+      /** e.g. "Add a sector, boulder or wall here". */
+      button: (types: readonly LocationType[]) => {
+        const kinds = types.map((type) => PLACE_KIND[type]);
+        const list = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}` : (kinds[0] ?? '');
+        return `Add ${/^[aeiou]/.test(list) ? 'an' : 'a'} ${list} here`;
+      },
       title: 'Add inside this place',
       placeholder: 'Name, e.g. Big Roof',
-      boulder: 'Boulder',
-      wall: 'Wall',
       cancel: 'Cancel',
     },
     sensitive: 'Sensitive access',

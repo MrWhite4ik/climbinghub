@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LOCATION_TYPES, type LocationType } from '../logbook/model.js';
 import {
   checkParent,
+  childTypes,
   effectiveAccess,
   isPinnable,
   isVenue,
@@ -64,6 +65,34 @@ describe('checkParent', () => {
       ok: false,
       message: 'Places can be nested at most 6 levels deep.',
     });
+  });
+});
+
+describe('childTypes', () => {
+  it('offers sectors, boulders and walls inside a crag', () => {
+    expect(childTypes('crag')).toEqual(['sector', 'boulder', 'wall']);
+  });
+
+  it('offers boulders and walls inside a sector', () => {
+    expect(childTypes('sector')).toEqual(['boulder', 'wall']);
+  });
+
+  it('offers crags and smaller areas inside an area', () => {
+    expect(childTypes('area')).toEqual(['crag', 'area']);
+  });
+
+  it('offers nothing inside a boulder, wall, gym or board', () => {
+    for (const type of ['boulder', 'wall', 'gym', 'board'] as const) {
+      expect(childTypes(type)).toEqual([]);
+    }
+  });
+
+  it('agrees with checkParent for every pair', () => {
+    for (const parent of LOCATION_TYPES) {
+      for (const child of LOCATION_TYPES) {
+        expect(childTypes(parent).includes(child)).toBe(checkParent(child, top(parent)).ok);
+      }
+    }
   });
 });
 

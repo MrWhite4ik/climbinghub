@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 // The place hierarchy in the app: boulders inside crags, the climb form's
 // boulder field, inherited visibility and the markers' icons.
@@ -68,6 +68,55 @@ test('adds a boulder inside a crag; its pin editor opens on the crag’s pin', a
   await expect(cragMarker).toBeVisible();
   await expect(cragMarker.locator('.count')).toHaveText('+1');
   await expect(cragMarker).toHaveAccessibleName(`${crag.name}: open its pin. 1 more place here, zoom in to see it`);
+});
+
+/**
+ * The pin editor on screen. Ionic keeps earlier editors in the page stack and
+ * hides them once the slide-in is done: wait for that first.
+ */
+async function editorOnScreen(page: Page): Promise<Locator> {
+  const onScreen = page.locator('app-pin-editor:not(.ion-page-hidden)');
+  await expect(onScreen).toHaveCount(1);
+  return onScreen;
+}
+
+/** Adds a place inside the one on screen, from its "add inside" button. */
+async function addInside(page: Page, name: string, type: string): Promise<void> {
+  await (await editorOnScreen(page)).getByTestId('add-inside').click();
+  await page.locator('ion-alert input').fill(name);
+  await page.getByTestId(`add-inside-${type}`).click();
+}
+
+test('builds area › crag › sector › boulder from the pin editor', async ({ page, request }) => {
+  const area = await createPlace(request, unique('E2E island'), 'area');
+  await pinPlace(request, area.id, 42.2915 + (Math.random() - 0.5) * 0.1, 43.2803 + (Math.random() - 0.5) * 0.1);
+  const [crag, sector, boulder] = [unique('E2E crag'), unique('E2E sector'), unique('E2E boulder')];
+
+  await page.goto(`/tabs/map/pin/${area.id}`);
+  await expect((await editorOnScreen(page)).getByTestId('add-inside')).toHaveText('Add a crag or area here');
+  await addInside(page, crag, 'crag');
+  await expect(page).not.toHaveURL(new RegExp(`/pin/${area.id}$`));
+  let editor = await editorOnScreen(page);
+  await expect(editor.getByTestId('pin-path')).toHaveText(area.name);
+  await expect(editor.getByTestId('add-inside')).toHaveText('Add a sector, boulder or wall here');
+
+  const cragUrl = page.url();
+  await addInside(page, sector, 'sector');
+  await expect(page).not.toHaveURL(cragUrl);
+  editor = await editorOnScreen(page);
+  await expect(editor.getByTestId('pin-path')).toHaveText(`${area.name} › ${crag}`);
+  await expect(editor.getByTestId('add-inside')).toHaveText('Add a boulder or wall here');
+
+  const sectorUrl = page.url();
+  await addInside(page, boulder, 'boulder');
+  await expect(page).not.toHaveURL(sectorUrl);
+  editor = await editorOnScreen(page);
+  await expect(editor.getByTestId('pin-path')).toHaveText(`${area.name} › ${crag} › ${sector}`);
+  // A boulder holds nothing: no "add inside" button.
+  await expect(editor.getByTestId('add-inside')).toHaveCount(0);
+
+  const inside: Place[] = await (await request.get(`${api}/locations/${area.id}/children`)).json();
+  expect(inside).toEqual([expect.objectContaining({ name: crag, type: 'crag', parentId: area.id })]);
 });
 
 test('logs a new climb on a new boulder inside the session’s crag', async ({ page, request }) => {

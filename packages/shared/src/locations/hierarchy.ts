@@ -34,6 +34,14 @@ export function checkParent(type: LocationType, parent: ParentInfo | null): { ok
   return { ok: true };
 }
 
+/** The order "add inside" offers kinds of place in: the most common first. */
+const CHILD_ORDER: readonly LocationType[] = ['crag', 'sector', 'boulder', 'wall', 'area', 'gym', 'board'];
+
+/** The kinds of place that may be added inside a place of `type`, most common first. */
+export function childTypes(type: LocationType): LocationType[] {
+  return CHILD_ORDER.filter((child) => PARENTS[child].allowed.includes(type));
+}
+
 /** Places a climbing session can take place at (not a single boulder or wall). */
 export function isVenue(type: LocationType): boolean {
   return type !== 'boulder' && type !== 'wall';

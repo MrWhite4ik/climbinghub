@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, input, signal, viewChild } fro
 import { Router } from '@angular/router';
 import {
   LOCATION_VISIBILITIES,
+  childTypes,
   isPinnable,
   type LatLng,
   type LocationDto,
@@ -78,6 +79,7 @@ export class PinEditorPage {
   private readonly mapView = viewChild(MapViewComponent);
   protected readonly texts = TEXTS.pinEditor;
   protected readonly mapTexts = TEXTS.map;
+  private readonly typeNames = TEXTS.location.types;
   protected readonly visibilities = LOCATION_VISIBILITIES;
   protected readonly formatPath = formatPath;
 
@@ -121,7 +123,11 @@ export class PinEditorPage {
   /** A stricter rule from a place above, which the editor explains. */
   protected readonly inherited = computed(() => inheritedRestriction(this.place()?.access));
   /** Crags and sectors get "Add a boulder here". */
-  protected readonly canAddInside = computed(() => ['crag', 'sector'].includes(this.place()?.type ?? ''));
+  /** What may be added inside this place (the shared hierarchy rules), most common first. */
+  protected readonly insideTypes = computed(() => {
+    const type = this.place()?.type;
+    return type ? childTypes(type) : [];
+  });
   protected readonly accuracyCircle = computed<AccuracyCircle | null>(() => {
     const result = this.gps()?.result;
     if (result) return { lat: result.lat, lng: result.lng, radiusM: result.accuracyM };
@@ -202,9 +208,10 @@ export class PinEditorPage {
     }
   }
 
-  /** Adds a boulder or wall inside this crag or sector, then opens its pin. */
+  /** Adds a place inside this one (a sector, boulder, crag…), then opens its pin. */
   protected async addInside(): Promise<void> {
     const texts = this.texts.addInside;
+    const types = this.insideTypes();
     const alert = await this.alerts.create({
       header: texts.title,
       inputs: [
@@ -215,19 +222,24 @@ export class PinEditorPage {
           attributes: { 'data-testid': 'add-inside-name' },
         },
       ],
+      // One button per kind of place; Ionic stacks them when there are many.
       buttons: [
+        ...types.map((type) => ({
+          text: this.typeNames[type],
+          role: type,
+          htmlAttributes: { 'data-testid': `add-inside-${type}` },
+        })),
         { text: texts.cancel, role: 'cancel' },
-        { text: texts.wall, role: 'wall' },
-        { text: texts.boulder, role: 'boulder' },
       ],
     });
     await alert.present();
     const { role, data } = await alert.onDidDismiss<{ values: { name?: string } }>();
     const name = data?.values?.name?.trim();
-    if ((role !== 'boulder' && role !== 'wall') || !name) return;
+    const type = types.find((candidate) => candidate === role);
+    if (!type || !name) return;
     this.errors.set([]);
     try {
-      const created = await this.api.createLocation({ name, type: role, parentId: this.id() });
+      const created = await this.api.createLocation({ name, type, parentId: this.id() });
       await this.router.navigate(['/tabs/map/pin', created.id]);
     } catch (error) {
       this.errors.set(errorMessages(error));

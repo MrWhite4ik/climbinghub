@@ -207,8 +207,11 @@
     ancestors wins (private > crew > public; sensitive if any is). Stored
     as effective values on each place, refreshed for the subtree when an
     ancestor changes, so `PinVisibilityPolicy` stays one indexed filter.
-  - Any type but `board` can be pinned; a new boulder's pin editor opens
-    on its parent's pin. Each type gets its own icon (our own simple SVGs)
+  - Any type but `board` can be pinned; a new place's pin editor opens
+    on its parent's pin. A pin editor's "add inside" offers every kind of
+    place the rules allow there (`childTypes()` in `packages/shared`):
+    crags and areas in an area, sectors, boulders and walls in a crag
+    (2026-12-18). Each type gets its own icon (our own simple SVGs)
     in lists and map markers.
   - Later: moving a place to another parent, moving a climb from its crag
     onto a boulder.
