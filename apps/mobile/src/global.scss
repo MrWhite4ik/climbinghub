@@ -350,3 +350,46 @@ ion-button {
   outline: 2px solid var(--ion-color-primary);
   outline-offset: 2px;
 }
+
+/*
+ * Tidying overlapping markers (map-view.component.ts). Hidden with
+ * visibility, not display, so they keep their size and can be measured; a
+ * folded marker also leaves the tab order and the accessibility tree.
+ */
+.ch-map-marker--folded {
+  visibility: hidden;
+}
+
+.ch-map-marker--no-name .name {
+  visibility: hidden;
+}
+
+/* Keyboard users still read the name of the marker they are on. */
+.ch-map-marker--no-name:focus-visible .name {
+  visibility: visible;
+}
+
+.ch-map-marker .badge {
+  position: relative;
+}
+
+/* "+3": places folded into this marker; zoom in to see them. */
+.ch-map-marker .count {
+  position: absolute;
+  top: -10px;
+  left: calc(100% - 6px);
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  background: rgb(16 24 40 / 88%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ch-map-marker .count:empty {
+  display: none;
+}

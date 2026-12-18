@@ -24,6 +24,9 @@ import { LocationPickerComponent } from '../../features/locations/location-picke
 import { MapViewComponent, type MapMarker } from '../../features/map/map-view.component';
 import { TEXTS } from '../../texts';
 
+/** Close enough to tell boulders apart. */
+const CLOSE_UP_ZOOM = 17;
+
 /** Every pinned place the climber may see, on satellite imagery. */
 @Component({
   selector: 'app-map',
@@ -75,7 +78,11 @@ export class MapPage {
     void this.mapTiles.source().then((tiles) => this.tiles.set(tiles));
   }
 
-  /** Reloads every time the tab opens, so a pin saved a moment ago shows up. */
+  /**
+   * Reloads every time the tab opens, so a pin saved a moment ago shows up.
+   * With `?show=<id>` (after saving a pin) it opens close up on that place;
+   * otherwise it fits every place.
+   */
   ionViewWillEnter(): void {
     void this.load();
   }
@@ -84,8 +91,10 @@ export class MapPage {
     this.errors.set([]);
     try {
       this.places.set(await this.api.pinnedLocations());
-      // The map may still be starting; it fits once it exists.
-      setTimeout(() => this.mapView()?.fitTo(this.markers()));
+      const show = this.router.parseUrl(this.router.url).queryParamMap.get('show');
+      const shown = this.markers().find((marker) => marker.id === show);
+      // The map may still be starting; it moves once it exists.
+      setTimeout(() => (shown ? this.mapView()?.jumpTo(shown, CLOSE_UP_ZOOM) : this.mapView()?.fitTo(this.markers())));
     } catch (error) {
       this.errors.set(errorMessages(error));
     }

@@ -45,10 +45,11 @@ Read these first:
 - `npm run seed` (API running) / `npm run db:reset`: sample data in the
   local database / empty it
 - `npm run lint`, `npm test`, `npm run build`
-- `npm run test:browser:docker`: Playwright tests inside the official
-  Playwright image (WSL lacks Chromium's system libraries). They start their
-  own app (port 4300, `e2e` configuration) and API (port 3100, MongoDB in
-  memory), so they never touch the dev servers or local data.
+- `npm run test:browser`: Playwright tests. They start their own app (port
+  4300, `e2e` configuration) and API (port 3100, MongoDB in memory), so they
+  never touch the dev servers or local data. On a machine without
+  Chromium's system libraries, `npm run test:browser:docker` runs them in
+  the official Playwright image.
 
 ## Gotchas
 
@@ -105,6 +106,8 @@ Read these first:
 - Custom ion-icons (`addIcons`): a `data:image/svg+xml;utf8,` URL must hold
   the SVG as plain text. ion-icon parses it as HTML; a percent-encoded SVG
   renders nothing in the browser and throws in unit tests.
+- Browser tests share one map: markers on the same spot fold into one, so
+  every test that pins places picks a random spot of its own.
 - Judge test runs by their exit code: Vitest can print "all passed" and
   still fail the run on unhandled errors.
 

@@ -212,6 +212,17 @@
     in lists and map markers.
   - Later: moving a place to another parent, moving a climb from its crag
     onto a boulder.
+- **Overlapping map markers** (2026-12-18). Placed like map labels, after
+  every move: greedily, biggest places first (area, crag, gym, board, then
+  sector, then boulder and wall). A smaller place's name hides when it
+  would touch anything already placed; a badge that would touch anything
+  already placed folds into that marker, which shows "+n" and says so to
+  screen readers, until zooming in pulls them apart. Two places of the same
+  size fold too (the first listed wins). Bigger places are drawn on top.
+  Measured on screen, logic in `marker-layout.logic.ts`. Rejected: number
+  clusters (you no longer see which crag it is). After saving a pin the map
+  opens close up on it (`/tabs/map?show=<id>`) instead of fitting every
+  place.
 - **No third-party telemetry** (2026-12-10). The Nest 12 template's
   `@nestjs/observe` (hosted telemetry) and `@nestjs/mau` (hosted deploys)
   were removed.
